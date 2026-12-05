@@ -738,6 +738,7 @@
       button.setAttribute("aria-selected", String(active));
     });
     $("#authCodeField").classList.toggle("is-signin", authMode === "signin");
+    $("#authModeTitle").textContent = authMode === "signup" ? "JOIN UNA" : "WELCOME BACK";
     $("#authSubmitLabel").textContent = authMode === "signup" ? "SIGN UP" : "SIGN IN";
     $("#authSubmit").setAttribute("aria-label", authMode === "signup" ? "Sign up" : "Sign in");
     $("#authError").textContent = "";

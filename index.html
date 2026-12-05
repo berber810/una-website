@@ -268,6 +268,7 @@
           <button type="button" data-auth-tab="signup" role="tab" aria-selected="false">SIGN UP</button>
         </div>
         <form class="exact-auth-form" id="authForm" novalidate>
+          <span class="auth-mode-title" id="authModeTitle" aria-live="polite">WELCOME BACK</span>
           <label class="auth-field auth-user">
             <span class="sr-only">Username</span>
             <input id="authUser" name="username" autocomplete="username" placeholder="USERNAME" required>
@@ -278,12 +279,12 @@
           </label>
           <label class="auth-field auth-code" id="authCodeField">
             <span class="sr-only">Verification code</span>
-            <input id="authCode" name="code" inputmode="numeric" maxlength="6" placeholder="VERIFICATION CODE">
+            <input id="authCode" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="VERIFICATION CODE">
             <button type="button" id="requestCode">SEND CODE</button>
           </label>
           <p class="auth-error" id="authError" role="alert"></p>
           <button class="auth-submit-hotspot" id="authSubmit" type="submit" aria-label="Sign in">
-            <span class="sr-only" id="authSubmitLabel">SIGN IN</span>
+            <span id="authSubmitLabel">SIGN IN</span>
           </button>
         </form>
         <div class="signed-in-card" id="signedInCard" hidden>

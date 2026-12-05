@@ -1111,27 +1111,30 @@ input::placeholder {
 .auth-tab-hotspots {
   position: absolute;
   z-index: 31;
-  top: 19.2%;
-  left: 36.4%;
+  top: 18.95%;
+  left: 36.25%;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  width: 19.2%;
-  height: 4.2%;
+  width: 20.85%;
+  height: 3.85%;
 }
 
 .auth-tab-hotspots button {
-  border: 1px solid transparent;
+  border: 1px solid var(--ink);
   border-bottom: 0;
   border-radius: 15px 15px 0 0;
-  background: transparent;
-  color: transparent;
+  background: #fffafe;
+  color: var(--ink);
   font-family: var(--display);
-  font-size: clamp(7px, .7vw, 11px);
+  font-size: clamp(8px, .72vw, 13px);
   font-weight: 700;
+  letter-spacing: .08em;
+  cursor: pointer;
 }
 
 .auth-tab-hotspots button.is-active {
-  background: rgba(255, 231, 243, .20);
+  border-color: var(--ink);
+  background: var(--pink);
 }
 
 .exact-auth-form {
@@ -1145,52 +1148,75 @@ input::placeholder {
   pointer-events: auto;
 }
 
-.auth-field {
+.auth-mode-title {
   position: absolute;
-  left: 48.7%;
-  width: 21.25%;
-  height: 5.3%;
+  top: 25.5%;
+  left: 36.9%;
+  display: grid;
+  width: 37.25%;
+  height: 6.7%;
+  place-items: center;
+  background: #e6fef6;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: clamp(10px, 1.04vw, 20px);
+  font-weight: 700;
+  letter-spacing: .08em;
+  pointer-events: none;
 }
 
-.auth-user { top: 36.9%; }
-.auth-email { top: 44.3%; }
+.auth-field {
+  position: absolute;
+  left: 48.55%;
+  width: 21.35%;
+  height: 5.93%;
+}
+
+.auth-user { top: 36.85%; }
+.auth-email { top: 43.89%; }
 .auth-code {
-  top: 51.4%;
-  width: 26.1%;
+  top: 50.83%;
+  left: 55.55%;
+  width: 14.35%;
 }
 
 .auth-field input {
   width: 100%;
   height: 100%;
-  padding: 0 4.5%;
+  padding: 0 8%;
   border: 1px solid transparent;
-  border-radius: 24px;
+  border-radius: 99px;
   background: transparent;
   color: var(--ink);
-  font-size: clamp(7px, .67vw, 11px);
+  font-size: clamp(7px, .67vw, 13px);
   letter-spacing: .08em;
 }
 
 .auth-code {
   display: grid;
-  grid-template-columns: 1fr 30%;
-  gap: 3%;
+  grid-template-columns: minmax(0, 1fr) 34%;
+  gap: 4%;
 }
 
 .auth-code input {
   min-width: 0;
+  padding-inline: 9%;
 }
 
 .auth-code button {
   border: 1px solid rgba(21, 21, 31, .45);
   border-radius: 99px;
   background: rgba(218, 255, 245, .92);
-  font-size: clamp(5px, .48vw, 8px);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: clamp(5px, .48vw, 9px);
+  font-weight: 700;
+  letter-spacing: .02em;
+  cursor: pointer;
 }
 
 .auth-code.is-signin {
   display: block;
-  width: 21.25%;
 }
 
 .auth-code.is-signin button {
@@ -1199,30 +1225,52 @@ input::placeholder {
 
 .auth-error {
   position: absolute;
-  top: 56.8%;
-  left: 48.7%;
-  width: 25%;
+  top: 56.9%;
+  left: 48.55%;
+  width: 21.35%;
   margin: 0;
   color: #b20d62;
-  font-size: clamp(6px, .55vw, 9px);
+  font-size: clamp(6px, .55vw, 10px);
   text-align: center;
 }
 
 .auth-submit-hotspot {
   position: absolute;
-  top: 60.8%;
-  left: 45.7%;
-  width: 18.1%;
-  height: 9.7%;
-  border: 0;
+  top: 60.1%;
+  left: 45.55%;
+  display: grid;
+  width: 18.15%;
+  height: 9.6%;
+  place-items: center;
+  border: 1px dashed #24c8b2;
   border-radius: 16px;
-  background: transparent;
+  background: #e9fff7;
+  box-shadow: 0 4px 0 rgba(75, 103, 108, .18);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: clamp(10px, 1vw, 20px);
+  font-weight: 700;
+  letter-spacing: .08em;
   cursor: pointer;
 }
 
 .auth-submit-hotspot:hover {
-  background: rgba(255, 255, 255, .1);
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .7);
+  background: #f4fffb;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .9), 0 4px 0 rgba(75, 103, 108, .18);
+}
+
+.auth-field input:focus,
+.auth-field input:focus-visible,
+.auth-code button:focus-visible,
+.auth-submit-hotspot:focus-visible,
+.auth-tab-hotspots button:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 2px rgba(55, 205, 174, .72);
+}
+
+.auth-code button:disabled {
+  opacity: .78;
+  cursor: wait;
 }
 
 .signed-in-card {
