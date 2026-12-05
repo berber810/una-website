@@ -17,7 +17,9 @@
     profile: { title: "PROFILE", image: "assets/screens/settings.png", closeable: true }
   };
 
-  // Use the original art for the tab bar when it matches the actual open pages.
+  // The page artwork already contains the finished Figma tab chrome. These
+  // routes only drive transparent interaction regions over that artwork, so
+  // the visible labels and controls are never redrawn by the site.
   const DESIGN_TABS = {
     home: [],
     intro: ["mv", "intro"],
@@ -28,7 +30,7 @@
     settings: ["settings"],
     chat: ["chat"],
     auth: ["auth"],
-    profile: []
+    profile: ["settings"]
   };
 
   const STORAGE_KEY = "una-exact-design-state-v1";
@@ -115,18 +117,22 @@
     selectedNewsItem: "concert",
     selectedOutfit: 1,
     reservationCount: 485760,
-    reservationsByAccount: {},
     reserved: false,
-    activityByAccount: {},
+    likes: [],
+    bookmarks: [],
     commentsByPost: DEFAULT_COMMENTS,
+    purchases: [],
     posts: [],
     chatHistory: [],
     chatByAccount: {},
     memoryByAccount: {},
+    selectedMedia: "UNA — “NO LIMIT”",
+    selectedMediaTitle: "“NO LIMIT” MUSIC VIDEO",
     communitySideTab: "friends",
     directChats: {},
+    activePrivateChat: null,
     mobileMenuOpen: false,
-    bgmEnabled: true,
+    bgmEnabled: false,
     hasSeenCharacterGreeting: false,
     lastReturnRoute: "home"
   };
@@ -141,10 +147,6 @@
       return {
         ...defaultState,
         ...stored,
-        posts: (Array.isArray(stored.posts) ? stored.posts : []).map((post, index) => ({
-          id: `user-${index}`,
-          ...post
-        })),
         commentsByPost: {
           ...DEFAULT_COMMENTS,
           ...(stored.commentsByPost && typeof stored.commentsByPost === "object" ? stored.commentsByPost : {})
@@ -154,15 +156,7 @@
         directChats: stored.directChats && typeof stored.directChats === "object" ? stored.directChats : {},
         mobileMenuOpen: false,
         openTabs,
-        activeTab: SCREENS[stored.activeTab] ? stored.activeTab : "home",
-        activityByAccount: stored.activityByAccount || (stored.session?.email ? {
-          [stored.session.email.toLowerCase()]: {
-            likes: stored.likes || [], bookmarks: stored.bookmarks || [], purchases: stored.purchases || []
-          }
-        } : {}),
-        reservationsByAccount: stored.reservationsByAccount || (
-          stored.reserved && stored.session?.email ? { [stored.session.email.toLowerCase()]: true } : {}
-        )
+        activeTab: SCREENS[stored.activeTab] ? stored.activeTab : "home"
       };
     } catch {
       return { ...defaultState };
@@ -175,13 +169,15 @@
   let toastTimer = null;
   let codeTimer = null;
   let mobileToastTimer = null;
+  let characterFrame = null;
   let characterPlaying = false;
   let ambientGestureUsed = false;
   let previousActiveBeforeAuth = state.activeTab;
   let codeVerified = false;
   let oneTimeCode = "";
   let authMode = "signin";
-  let mvPlayback = null;
+  let chatReplyTimer = null;
+  let mvBgmWasEnabled = false;
   const characterImages = new Map();
 
   function saveState() {
@@ -208,25 +204,7 @@
   }
 
   function accountKey() {
-    return state.session?.email?.toLowerCase() || state.session?.username?.toLowerCase() || "guest";
-  }
-
-  function accountActivity() {
-    const empty = { likes: [], bookmarks: [], purchases: [] };
-    if (!isLoggedIn()) return empty;
-    return state.activityByAccount[accountKey()] ||= empty;
-  }
-
-  function migrateLegacyChat() {
-    if (!isLoggedIn()) return;
-    const legacyKey = state.session.username.toLowerCase();
-    const key = accountKey();
-    for (const collection of [state.memoryByAccount, state.chatByAccount, state.directChats]) {
-      if (!collection[key] && Object.hasOwn(collection, legacyKey) && legacyKey !== key) {
-        collection[key] = collection[legacyKey];
-        delete collection[legacyKey];
-      }
-    }
+    return state.session?.username?.toLowerCase() || "guest";
   }
 
   function getChatHistory() {
@@ -293,7 +271,6 @@
 
   function closeDialog() {
     const dialog = $("#designDialog");
-    dialogAction = null;
     if (dialog.open) dialog.close();
   }
 
@@ -313,7 +290,7 @@
       const target = button.dataset.open || "";
       button.classList.toggle("is-active", target === route);
     });
-    $("#heartButton").classList.toggle("is-active", route === "profile" && isLoggedIn());
+    $("#heartButton").classList.toggle("is-active", route === "settings" && isLoggedIn());
     document.title = `UNA WORLD — ${screen.title.replaceAll('"', "")}`;
     document.body.dataset.route = route;
   }
@@ -321,45 +298,44 @@
   function renderTabs() {
     const strip = $("#tabStrip");
     strip.replaceChildren();
-    const routes = state.openTabs;
-    const baked = DESIGN_TABS[state.activeTab] || [];
-    const nativeTabs = !(state.activeTab === "profile") &&
-      baked.length === routes.length && baked.every((route, index) => route === routes[index]);
-    strip.classList.toggle("is-live", !nativeTabs);
+    const routes = DESIGN_TABS[state.activeTab] || [];
     routes.forEach((route, index) => {
       const screen = SCREENS[route];
-      const active = route === state.activeTab;
+      if (!screen?.closeable) return;
       const shell = document.createElement("div");
-      shell.className = `page-tab${active ? " is-active" : ""}`;
-      if (nativeTabs && routes.length > 1) {
+      shell.className = `page-tab${route === state.activeTab ? " is-active" : ""}`;
+      if (routes.length > 1) {
         shell.classList.add(index === 0 ? "page-tab-first" : "page-tab-second");
       }
       shell.dataset.route = route;
+      shell.setAttribute("role", "tab");
+      shell.setAttribute("aria-selected", String(route === state.activeTab));
 
       const select = document.createElement("button");
       select.type = "button";
       select.className = "tab-select";
       select.setAttribute("aria-label", `Open ${screen.title}`);
-      if (active) select.setAttribute("aria-current", "page");
-      if (!nativeTabs) select.textContent = screen.title;
+      select.setAttribute("aria-selected", String(route === state.activeTab));
       select.addEventListener("click", () => activateScreen(route));
 
       const close = document.createElement("button");
       close.type = "button";
       close.className = "tab-close";
       close.setAttribute("aria-label", `Close ${screen.title}`);
-      if (!nativeTabs) close.textContent = "×";
-      close.addEventListener("click", () => closeTab(route));
+      close.disabled = route !== state.activeTab;
+      close.setAttribute("aria-hidden", String(route !== state.activeTab));
+      close.addEventListener("click", (event) => {
+        event.stopPropagation();
+        closeTab(route);
+      });
 
       shell.append(select, close);
       strip.append(shell);
     });
-    strip.querySelector(".is-active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 
   function activateScreen(route, { addTab = true, updateHistory = true } = {}) {
-    if (!Object.hasOwn(SCREENS, route)) route = "home";
-    if (route === "profile" && !isLoggedIn()) route = "auth";
+    if (!SCREENS[route]) route = "home";
     const previousRoute = state.activeTab;
     if (route !== "home" && addTab && !state.openTabs.includes(route)) {
       state.openTabs.push(route);
@@ -367,35 +343,36 @@
     state.activeTab = route;
     if (route !== "home") state.lastReturnRoute = route;
     updateScreenshot(route);
-    if (route === "profile") renderProfilePage();
     renderTabs();
     updateAuthView();
     saveState();
     if (updateHistory && location.hash !== `#${route}`) {
       history.pushState({ route }, "", `#${route}`);
     }
-    if (previousRoute === "mv" && route !== "mv") resetMvCover();
+    const audio = $("#bgmAudio");
+    if (route === "mv" && previousRoute !== "mv") {
+      mvBgmWasEnabled = state.bgmEnabled && !audio.paused;
+      audio.pause();
+      $("#musicIndicator").hidden = true;
+    }
+    if (previousRoute === "mv" && route !== "mv") {
+      resetMvCover();
+      if (state.bgmEnabled && (mvBgmWasEnabled || !audio.paused)) {
+        audio.volume = state.volume / 100;
+        audio.play().catch(() => {});
+      }
+      mvBgmWasEnabled = false;
+      $("#musicIndicator").hidden = !state.bgmEnabled;
+    }
     renderMobilePage();
   }
 
   function closeTab(route) {
-    const index = state.openTabs.indexOf(route);
-    if (index === -1) return;
-    state.openTabs.splice(index, 1);
-    if (route === "auth") pendingAction = null;
-    if (route === state.activeTab) {
-      const fallback = state.openTabs[index - 1] || state.openTabs[index] || "home";
-      activateScreen(fallback, { addTab: false });
-    } else {
-      saveState();
-      renderTabs();
-      renderMobileTabs();
-    }
-    const layout = isMobileLayout() ? "#mobileTabStrip" : "#tabStrip";
-    const target = $(
-      isMobileLayout() ? `[data-mobile-tab="${state.activeTab}"]` : `[data-route="${state.activeTab}"] .tab-select`, $(layout)
-    );
-    (target || $(isMobileLayout() ? ".mobile-brand" : ".home-icon"))?.focus({ preventScroll: true });
+    const routes = DESIGN_TABS[state.activeTab] || [];
+    if (route === "home" || route !== state.activeTab || !routes.includes(route)) return;
+
+    const fallback = routes.find((candidate) => candidate !== route) || "home";
+    activateScreen(fallback, { addTab: false });
   }
 
   function openAccount() {
@@ -426,8 +403,13 @@
     pendingAction = null;
     if (action.type === "reserve") reserveConcert();
     if (action.type === "buy") buyProduct(action.name, action.price);
-    if (action.type === "like" || action.type === "bookmark") togglePostAction(action.type, action.postId);
-    if (action.type === "post") publishLocalPost(action.text);
+    if (action.type === "like") toggleLike(action.button);
+    if (action.type === "bookmark") toggleBookmark(action.button);
+    if (action.type === "post") {
+      state.posts.unshift({ text: action.text, createdAt: new Date().toISOString() });
+      saveState();
+      toast("POST published to the fan space.");
+    }
     if (action.type === "comment") showComments(action.postId);
     if (action.type === "profile") openProfile();
     if (action.type === "chat") {
@@ -445,11 +427,9 @@
 
   function updateFanCount() {
     const fanCount = $("#fanCount");
-    state.reserved = isLoggedIn() && Boolean(state.reservationsByAccount[accountKey()]);
     fanCount.textContent = `${state.reservationCount.toLocaleString("en-US")}/500000`;
-    fanCount.classList.toggle("is-updated", state.reserved || state.reservationCount !== defaultState.reservationCount);
-    fanCount.title = "Prototype count stored in this browser";
-    $("#reservationButton").setAttribute("aria-label", state.reserved ? "Demo reservation confirmed" : "Demo reservation");
+    fanCount.classList.toggle("is-updated", state.reserved);
+    $("#reservationButton").setAttribute("aria-label", state.reserved ? "Reservation confirmed" : "Reservation");
   }
 
   function renderProfilePage() {
@@ -457,9 +437,9 @@
     $("#profilePageName").textContent = state.session.username;
     $("#profilePageEmail").textContent = state.session.email || "EMAIL NOT SHARED";
     const memory = getMemory();
-    const bookmarkedPosts = accountActivity().bookmarks.map(postTitle);
-    const purchases = accountActivity().purchases.map((purchase) => `${purchase.name} · ${purchase.price}$`);
-    const posts = state.posts.filter((post) => post.authorKey === accountKey()).map((post) => post.text);
+    const bookmarkedPosts = state.bookmarks.map((id) => id === "m3lody" ? "M3LODY — No Limit fan post" : "UNA_FAN01 — una fan art");
+    const purchases = state.purchases.map((purchase) => `${purchase.name} · ${purchase.price}$`);
+    const posts = state.posts.map((post) => post.text);
     const favorites = [
       ...(memory.likedSongs || []).map((item) => `Song: ${item}`),
       ...(memory.favColors || []).map((item) => `Color: ${item}`),
@@ -488,7 +468,7 @@
     }
     if (state.reserved) {
       showDialog({
-        kicker: "DEMO RESERVATION",
+        kicker: "RESERVATION",
         title: "Already on the list.",
         body: "This account has already reserved a place for VIRTUAL CONCERT | COMING DECEMBER 25."
       });
@@ -499,50 +479,47 @@
       return;
     }
     state.reservationCount += 1;
-    state.reservationsByAccount[accountKey()] = true;
-    updateFanCount();
+    state.reserved = true;
     saveState();
-    renderMobilePage();
+    updateFanCount();
     showDialog({
-      kicker: "DEMO RESERVATION",
+      kicker: "RESERVATION CONFIRMED",
       title: "See you on December 25.",
-      body: "Your demo reservation is saved for this account in this browser. The display count is local.",
+      body: "Your place has been added once to this account. The count remains capped at 500,000.",
       confirm: "BACK TO NEWS",
       action: () => openScreen("news")
     });
   }
 
-  function postIdFor(button) {
-    return button.dataset.postId
-      || (button.matches(".community-like-one, .community-save-one") ? "m3lody" : "una-fan01");
-  }
-
-  function syncPostActions() {
-    const activity = accountActivity();
-    $$("[data-like], [data-bookmark]").forEach((button) => {
-      const list = button.hasAttribute("data-like") ? activity.likes : activity.bookmarks;
-      button.setAttribute("aria-pressed", String(list.includes(postIdFor(button))));
-    });
-  }
-
-  function togglePostAction(type, postId) {
+  function toggleLike(button) {
     if (!isLoggedIn()) {
-      requestLogin({ type, postId });
+      requestLogin({ type: "like", button });
       return;
     }
-    const list = accountActivity()[type === "like" ? "likes" : "bookmarks"];
-    const index = list.indexOf(postId);
-    if (index === -1) list.push(postId);
-    else list.splice(index, 1);
-    const text = type === "like"
-      ? (index === -1 ? "Post liked." : "Like removed.")
-      : (index === -1 ? "Saved to your profile." : "Removed from bookmarks.");
+    const wasLiked = button.getAttribute("aria-pressed") === "true";
+    button.setAttribute("aria-pressed", String(!wasLiked));
+    const id = button.dataset.postId
+      || (button.classList.contains("community-like-one") ? "m3lody" : "una-fan01");
+    state.likes = wasLiked ? state.likes.filter((item) => item !== id) : [...new Set([...state.likes, id])];
     saveState();
-    syncPostActions();
-    toast(text);
+    toast(wasLiked ? "Like removed." : "Post liked.");
+    renderMobilePage();
+  }
+
+  function toggleBookmark(button) {
+    if (!isLoggedIn()) {
+      requestLogin({ type: "bookmark", button });
+      return;
+    }
+    const wasSaved = button.getAttribute("aria-pressed") === "true";
+    button.setAttribute("aria-pressed", String(!wasSaved));
+    const id = button.dataset.postId
+      || (button.classList.contains("community-save-one") ? "m3lody" : "una-fan01");
+    state.bookmarks = wasSaved ? state.bookmarks.filter((item) => item !== id) : [...new Set([...state.bookmarks, id])];
+    saveState();
+    toast(wasSaved ? "Removed from bookmarks." : "Saved to your profile.");
     if (state.activeTab === "profile") renderProfilePage();
     renderMobilePage();
-    $(`#mobileMain [data-${type}][data-post-id="${CSS.escape(postId)}"]`)?.focus({ preventScroll: true });
   }
 
   function showComments(postId) {
@@ -550,7 +527,7 @@
       requestLogin({ type: "comment", postId });
       return;
     }
-    const postName = postTitle(postId);
+    const postName = postId === "m3lody" ? "M3LODY" : "UNA_FAN01";
     showDialog({
       kicker: "COMMUNITY COMMENTS",
       title: postName,
@@ -562,7 +539,7 @@
         if (!text) {
           toast("Write a comment before posting.");
           input?.focus();
-          return false;
+          return;
         }
         if (!Array.isArray(state.commentsByPost[postId])) state.commentsByPost[postId] = [];
         state.commentsByPost[postId].push({
@@ -571,7 +548,7 @@
           createdAt: new Date().toISOString()
         });
         saveState();
-        toast("Comment saved to this local demo.");
+        toast("Comment posted.");
         renderMobilePage();
       }
     });
@@ -656,7 +633,7 @@
       body: `${price}$ · This is a local prototype confirmation. No real payment will be charged.`,
       confirm: `BUY ${price}$`,
       action: () => {
-        accountActivity().purchases.push({ name, price, createdAt: new Date().toISOString() });
+        state.purchases.push({ name, price, createdAt: new Date().toISOString() });
         saveState();
         if (state.activeTab === "profile") renderProfilePage();
         renderMobilePage();
@@ -670,127 +647,58 @@
       requestLogin({ type: "privateChat", name });
       return;
     }
-    if (name === "NEW") {
-      showDialog({ kicker: "FRIEND CHAT", title: "Choose a friend", confirm: "CLOSE" });
-      const list = document.createElement("div");
-      list.className = "dialog-friends";
-      for (const friend of ["UNA_FAN01", "HIKARI", "LO-FI"]) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.dataset.privateChat = friend;
-        button.textContent = friend;
-        list.append(button);
-      }
-      $("#dialogBody").append(list);
-      list.firstElementChild.focus();
+    if (isMobileLayout()) {
+      state.activePrivateChat = name === "NEW" ? null : name;
+      saveState();
+      openScreen("chat");
+      renderMobilePage();
       return;
     }
-
-    const messages = directChatHistory(name);
     showDialog({
-      kicker: "LOCAL FRIEND CHAT",
-      title: `Chat with ${name}`,
-      body: "Messages are saved on this device for the demo.",
-      confirm: "SEND",
-      action: () => {
-        const text = input.value.trim();
-        if (!text) {
-          input.focus();
-          return false;
-        }
-        messages.push({ from: "user", text, at: new Date().toISOString() });
-        saveState();
-        showPrivateChat(name);
-        return false;
-      }
+      kicker: "NEW CHAT",
+      title: name === "NEW" ? "Choose a friend" : `Chat with ${name}`,
+      body: name === "NEW"
+        ? "Your saved friends are UNA_FAN01, HIKARI, and LO-FI."
+        : `Open the CHAT ROOM to continue the conversation with ${name}.`,
+      confirm: "OPEN CHAT",
+      action: () => openScreen("chat")
     });
-    const body = $("#dialogBody");
-    const history = document.createElement("div");
-    history.className = "dialog-comments";
-    for (const message of messages) {
-      const line = document.createElement("p");
-      line.textContent = message.text;
-      history.append(line);
-    }
-    const input = document.createElement("input");
-    input.className = "dialog-comment-input";
-    input.id = "privateChatInput";
-    input.maxLength = 300;
-    input.placeholder = "TYPE A MESSAGE...";
-    input.setAttribute("aria-label", `Message ${name}`);
-    input.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" && !event.isComposing) {
-        event.preventDefault();
-        $("#dialogConfirm").click();
-      }
-    });
-    const emoji = document.createElement("button");
-    emoji.type = "button";
-    emoji.className = "demo-inline-button";
-    emoji.textContent = "＋ ✨";
-    emoji.setAttribute("aria-label", "Insert sparkle emoji");
-    emoji.addEventListener("click", () => {
-      input.value += "✨";
-      input.focus();
-    });
-    body.append(history, input, emoji);
-    history.scrollTop = history.scrollHeight;
-    input.focus();
-  }
-
-  function syncMusic() {
-    const audio = $("#bgmAudio");
-    $("#musicIndicator").hidden = audio.paused || Boolean(mvPlayback);
-    const playing = !audio.paused && !mvPlayback;
-    const mobileMusic = $("#mobileMusicButton");
-    mobileMusic.textContent = playing ? "BGM ON" : "BGM OFF";
-    $$('[data-action="music"]').forEach((button) => {
-      button.setAttribute("aria-pressed", String(playing));
-      if (button.closest(".mobile-home-actions")) button.textContent = playing ? "MUSIC ON" : "MUSIC";
-    });
-  }
-
-  function playBgm() {
-    if (!state.bgmEnabled || mvPlayback) return Promise.resolve();
-    const audio = $("#bgmAudio");
-    audio.volume = state.volume / 100;
-    return audio.play();
   }
 
   function toggleMusic() {
     ambientGestureUsed = true;
-    state.bgmEnabled = mvPlayback ? !state.bgmEnabled : $("#bgmAudio").paused;
+    state.bgmEnabled = !state.bgmEnabled;
+    $("#musicIndicator").hidden = !state.bgmEnabled;
+    const audio = $("#bgmAudio");
     if (state.bgmEnabled) {
-      playBgm().catch((error) => {
-        if (error.name === "AbortError") return;
-        if (!state.bgmEnabled) return;
-        state.bgmEnabled = false;
-        saveState();
-        syncMusic();
-        toast("The BGM could not play. Tap Music to retry.");
-      });
+      audio.volume = state.volume / 100;
+      const attempt = audio.play();
+      if (attempt) {
+        attempt
+          .then(() => toast("UNA BGM playing."))
+          .catch(() => toast("Music is enabled. Add assets/audio/bgm-una.mp3 to hear the supplied BGM."));
+      }
     } else {
-      $("#bgmAudio").pause();
+      audio.pause();
+      toast("BGM paused.");
     }
+    updateMobileChrome();
     saveState();
-    syncMusic();
+    renderMobilePage();
   }
 
   function resumeSavedMusicOnGesture(event) {
-    if (ambientGestureUsed || event.target.closest('[data-action="music"]')) return;
+    if (ambientGestureUsed) return;
+    if (event.target.closest('[data-action="music"]')) return;
     ambientGestureUsed = true;
-    playBgm().catch(syncMusic);
-  }
-
-  function syncVideoPlayback(video) {
-    if (!video.paused && !video.ended) {
-      mvPlayback = video;
-      $("#bgmAudio").pause();
-    } else if (mvPlayback === video) {
-      mvPlayback = null;
-      playBgm().catch(syncMusic);
+    if (!state.bgmEnabled) return;
+    const audio = $("#bgmAudio");
+    if (audio.paused) {
+      audio.volume = state.volume / 100;
+      audio.play().catch(() => {
+        $("#musicIndicator").hidden = true;
+      });
     }
-    syncMusic();
   }
 
   function startVideo() {
@@ -798,21 +706,28 @@
     video.classList.add("is-playing");
     $("#mvPlay").classList.add("is-playing");
     $("#mvCloseVideo").classList.add("is-playing");
-    video.play().catch(() => {
-      toast("The MV could not start. Press Play to retry.");
-      resetMvCover();
-    });
+    $("#musicIndicator").hidden = true;
+    $("#bgmAudio").pause();
+    $("#bgmAudio").muted = true;
+    const attempt = video.play();
+    if (attempt) {
+      attempt.catch(() => {
+        toast("The MV could not start. Check assets/una-no-limit.mp4.");
+        resetMvCover();
+      });
+    }
   }
 
   function resetMvCover() {
-    for (const video of [$("#mvVideo"), $("#mobileMv")].filter(Boolean)) {
-      video.pause();
-      if (video.readyState) video.currentTime = 0;
-      syncVideoPlayback(video);
-    }
-    $("#mvVideo").classList.remove("is-playing");
+    const video = $("#mvVideo");
+    if (!video) return;
+    video.pause();
+    video.classList.remove("is-playing");
     $("#mvPlay").classList.remove("is-playing");
     $("#mvCloseVideo").classList.remove("is-playing");
+    $("#musicIndicator").hidden = !state.bgmEnabled;
+    $("#bgmAudio").muted = false;
+    $("#bgmAudio").volume = state.volume / 100;
   }
 
   function setAuthMode(mode) {
@@ -841,8 +756,6 @@
     if (signedIn) {
       $("#signedInName").textContent = state.session.username;
     }
-    updateChatStream();
-    syncPostActions();
     updateMobileChrome();
   }
 
@@ -879,17 +792,14 @@
       email: values.email,
       signedInAt: new Date().toISOString()
     };
-    migrateLegacyChat();
     getMemory();
     getChatHistory();
-    updateFanCount();
     saveState();
     updateAuthView();
     toast(`Signed in as ${state.session.username}.`);
     const desiredRoute = previousActiveBeforeAuth && previousActiveBeforeAuth !== "auth"
       ? previousActiveBeforeAuth
       : state.lastReturnRoute || "home";
-    state.openTabs = state.openTabs.filter((route) => route !== "auth");
     activateScreen(desiredRoute, { addTab: desiredRoute !== "home" });
     setTimeout(continuePendingAfterLogin, 180);
   }
@@ -941,7 +851,6 @@
       select.style.fontWeight = "800";
       select.dataset.mobileTab = route;
       select.setAttribute("aria-label", `Open ${SCREENS[route].title}`);
-      if (route === state.activeTab) select.setAttribute("aria-current", "page");
       const close = document.createElement("button");
       close.type = "button";
       close.className = "mobile-tab-close";
@@ -958,7 +867,8 @@
     const screen = SCREENS[state.activeTab] || SCREENS.home;
     $("#mobilePageTitle").textContent = screen.title;
     $("#mobileSectionLabel").textContent = state.activeTab === "home" ? "VIRTUAL IDOL" : "UNA WORLD";
-    syncMusic();
+    $("#mobileMusicButton").textContent = state.bgmEnabled ? "BGM ON" : "BGM OFF";
+    $("#mobileMusicButton").setAttribute("aria-pressed", String(state.bgmEnabled));
     $("#mobileAccountButton").textContent = isLoggedIn() ? state.session.username : "LOGIN";
     $$("[data-mobile-nav]").forEach((button) => {
       button.classList.toggle("is-active", button.dataset.mobileNav === state.activeTab);
@@ -966,52 +876,9 @@
     renderMobileTabs();
   }
 
-  function postTitle(id) {
-    if (id === "m3lody") return "M3LODY — No Limit fan post";
-    if (id === "una-fan01") return "UNA_FAN01 — una fan art";
-    return state.posts.find((post) => post.id === id)?.text || "Local post";
-  }
-
-  function showLocalPosts() {
-    showDialog({
-      kicker: "FAN SPACE", title: "Local posts",
-      body: state.posts.length ? "Saved in this browser." : "Posts you add on this device will appear here.",
-      confirm: "CLOSE"
-    });
-    if (!state.posts.length) return;
-    const list = document.createElement("div");
-    list.className = "dialog-comments";
-    for (const post of state.posts) {
-      const article = document.createElement("article");
-      article.className = "dialog-comment";
-      const author = document.createElement("strong");
-      author.textContent = post.author || "LOCAL FAN";
-      const message = document.createElement("p");
-      message.textContent = post.text;
-      article.append(author, message);
-      list.append(article);
-    }
-    $("#dialogBody").append(list);
-  }
-
-  function publishLocalPost(text) {
-    state.posts.unshift({
-      id: "user-" + (globalThis.crypto.randomUUID?.() || Date.now()),
-      text,
-      author: state.session.username,
-      authorKey: accountKey(),
-      createdAt: new Date().toISOString()
-    });
-    saveState();
-    renderMobilePage();
-    if (!isMobileLayout()) showLocalPosts();
-    toast("Post saved to this local demo.");
-  }
-
   function mobilePostCard(post) {
-    const commentBase = post.likeBase ? 24 : 0;
-    const liked = accountActivity().likes.includes(post.id);
-    const saved = accountActivity().bookmarks.includes(post.id);
+    const liked = state.likes.includes(post.id);
+    const saved = state.bookmarks.includes(post.id);
     const comments = state.commentsByPost[post.id]?.length || 0;
     const image = post.image
       ? `<img class="mobile-post-media" src="${escapeHtml(post.image)}" alt="${escapeHtml(post.imageAlt || "Community post media")}">`
@@ -1034,7 +901,7 @@
         ${image}
         <div class="mobile-post-actions">
           <button type="button" data-like data-post-id="${escapeHtml(post.id)}" aria-pressed="${liked}">LIKE ${post.likeBase + (liked ? 1 : 0)}</button>
-          <button type="button" data-comment-post="${escapeHtml(post.id)}">COMMENT ${comments + commentBase}</button>
+          <button type="button" data-comment-post="${escapeHtml(post.id)}">COMMENT ${comments + 24}</button>
           <button type="button" data-bookmark data-post-id="${escapeHtml(post.id)}" aria-pressed="${saved}">SAVE</button>
           ${mediaButton}
         </div>
@@ -1045,10 +912,7 @@
     return `
       <div class="mobile-page">
         <article class="mobile-card mobile-hero">
-          <img class="mobile-hero-art" src="assets/una-home-character.png" alt="UNA virtual idol">
-          <canvas class="mobile-hero-art mobile-hero-sprite" id="mobileHomeSprite" width="480" height="756" aria-hidden="true"></canvas>
-          <button class="mobile-hero-target" type="button" data-mobile-character aria-label="Interact with UNA"></button>
-          <p class="sr-only" id="mobileCharacterStatus" role="status"></p>
+          <img class="mobile-hero-art" id="mobileHeroArt" src="assets/una-home-character.png" alt="UNA virtual idol">
           <div class="mobile-hero-copy">
             <span class="mobile-kicker">WELCOME TO WORLD</span>
             <h1>UNA</h1>
@@ -1065,7 +929,7 @@
           <span class="mobile-kicker">UNA CHANNEL</span>
           <h2>LATEST SIGNALS</h2>
           <div class="mobile-link-list">
-            <button type="button" data-open="mv">“NO LIMIT” MUSIC VIDEO <span>01</span></button>
+            <button type="button" data-media="UNA — “NO LIMIT”">“NO LIMIT” MUSIC VIDEO <span>01</span></button>
             <button type="button" data-media="U AND I">“U AND I” STAGE PRACTICE <span>02</span></button>
             <button type="button" data-media="DISTANCE">DISTANCE | MUSIC SHOW BEHIND <span>03</span></button>
             <button type="button" data-media="UNA DAY">UNA DAY | WELCOME TO WORLD <span>04</span></button>
@@ -1128,7 +992,7 @@
           ${item.reservable ? `
             <div class="mobile-count">
               <strong id="mobileFanCount">${state.reservationCount.toLocaleString("en-US")}/500000</strong>
-              <span>DEMO RESERVATION COUNT</span>
+              <span>FANS RESERVED</span>
             </div>
             <button class="mobile-cta" type="button" data-reserve>${state.reserved ? "RESERVED ✓" : "RESERVATION"}</button>` : ""}
         </article>
@@ -1156,9 +1020,9 @@
         imageAlt: "UNA fan art",
         likeBase: 128
       },
-      ...state.posts.map((post) => ({
-        id: post.id,
-        name: post.author || "LOCAL FAN",
+      ...state.posts.map((post, index) => ({
+        id: `user-${index}`,
+        name: state.session?.username || "UNA_FAN01",
         time: "JUST NOW",
         text: post.text,
         image: "",
@@ -1194,18 +1058,8 @@
           <button type="button" data-community-tab="friends" class="${state.communitySideTab === "friends" ? "is-active" : ""}">FRIENDS</button>
           <button type="button" data-community-tab="chat" class="${state.communitySideTab === "chat" ? "is-active" : ""}">CHAT</button>
         </div>
-        ${state.communitySideTab === "chat" ? friendsPanel : ""}
-        ${posts.map(mobilePostCard).join("")}${composer}
+        ${state.communitySideTab === "chat" ? friendsPanel : `${posts.map(mobilePostCard).join("")}${composer}`}
       </div>`;
-  }
-
-  function updateShopCategory() {
-    const virtual = state.selectedShopCategory === "virtual";
-    $("#virtualShopNotice").hidden = !virtual;
-    $$(".shop-buy-one, .shop-buy-two").forEach((button) => { button.hidden = virtual; });
-    $$("[data-shop-category]").forEach((button) => {
-      button.setAttribute("aria-pressed", String(button.dataset.shopCategory === state.selectedShopCategory));
-    });
   }
 
   function renderMobileShop() {
@@ -1222,7 +1076,7 @@
           <button type="button" data-shop-category="physical" class="${physical ? "is-active" : ""}">PHYSICAL</button>
           <button type="button" data-shop-category="virtual" class="${!physical ? "is-active" : ""}">VIRTUAL</button>
         </div>
-        ${physical ? `<section class="mobile-product-grid">
+        <section class="mobile-product-grid">
           <article class="mobile-product">
             <img src="assets/una-shop-collage.jpg" alt="Starlight Totem">
             <div><strong>STARLIGHT TOTEM</strong><span>20$</span><button type="button" data-buy="STARLIGHT TOTEM" data-price="20">BUY</button></div>
@@ -1231,7 +1085,7 @@
             <img src="assets/una-mv-poster.jpg" alt="No Limit Poster">
             <div><strong>NO LIMIT POSTER</strong><span>15$</span><button type="button" data-buy="NO LIMIT POSTER" data-price="15">BUY</button></div>
           </article>
-        </section>` : '<article class="mobile-card"><p>Virtual merchandise has not been listed yet.</p></article>'}
+        </section>
       </div>`;
   }
 
@@ -1288,7 +1142,10 @@
           </article>
         </div>`;
     }
-    const history = getChatHistory();
+    const privateName = state.activePrivateChat;
+    const history = privateName
+      ? (state.directChats[accountKey()]?.[privateName] || [])
+      : getChatHistory();
     const bubbles = history.map((message) => `
       <div class="mobile-bubble${message.from === "user" ? " is-user" : ""}">${escapeHtml(message.text)}</div>
     `).join("");
@@ -1298,9 +1155,10 @@
           <header class="mobile-chat-head">
             <span class="mobile-avatar"><img src="assets/una-intro-portrait.jpg" alt=""></span>
             <div>
-              <strong>UNA</strong>
-              <span class="mobile-online"><i></i> LOCAL DEMO</span>
+              <strong>${privateName ? escapeHtml(privateName) : "UNA"}</strong>
+              <span class="mobile-online"><i></i> ${privateName ? "FRIEND CHAT" : "ONLINE"}</span>
             </div>
+            ${privateName ? '<button class="mobile-cta" type="button" data-clear-private>UNA CHAT</button>' : ""}
           </header>
           <div class="mobile-messages" id="mobileMessages">
             ${bubbles || '<div class="mobile-bubble">HEY! What are you listening to today? ✨</div>'}
@@ -1338,7 +1196,7 @@
             ${authMode === "signup" ? `
               <div class="mobile-code-row">
                 <input id="mobileAuthCode" inputmode="numeric" maxlength="6" placeholder="VERIFICATION CODE" aria-label="Verification code">
-                <button type="button" id="mobileRequestCode">DEMO CODE</button>
+                <button type="button" id="mobileRequestCode">SEND CODE</button>
               </div>` : ""}
             <p class="mobile-form-error" id="mobileAuthError" role="alert"></p>
             <button type="submit">${authMode === "signup" ? "SIGN UP" : "SIGN IN"}</button>
@@ -1376,8 +1234,8 @@
         </article>
         <div class="mobile-profile-grid">
           <article><h3>RESERVATION</h3><p>${state.reserved ? "VIRTUAL CONCERT — 12.25" : "No active reservation"}</p></article>
-          <article><h3>DEMO ORDERS</h3><p>${accountActivity().purchases.length ? accountActivity().purchases.map((item) => `${escapeHtml(item.name)} · ${item.price}$`).join("<br>") : "No purchases yet"}</p></article>
-          <article><h3>BOOKMARKS</h3><p>${accountActivity().bookmarks.length ? accountActivity().bookmarks.map((id) => escapeHtml(postTitle(id))).join("<br>") : "No bookmarks yet"}</p></article>
+          <article><h3>DEMO ORDERS</h3><p>${state.purchases.length ? state.purchases.map((item) => `${escapeHtml(item.name)} · ${item.price}$`).join("<br>") : "No purchases yet"}</p></article>
+          <article><h3>BOOKMARKS</h3><p>${state.bookmarks.length ? state.bookmarks.map(escapeHtml).join("<br>") : "No bookmarks yet"}</p></article>
           <article><h3>UNA'S MEMORY</h3>${memoryItems.length ? `<ul>${memoryItems.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>` : "<p>Nothing saved for this account yet.</p>"}</article>
         </div>
       </div>`;
@@ -1388,8 +1246,8 @@
       <div class="mobile-page">
         <article class="mobile-card">
           <span class="mobile-kicker">UNA CHANNEL · NOW PLAYING</span>
-          <h2>“NO LIMIT” MUSIC VIDEO</h2>
-          <p>UNA — “NO LIMIT” · BGM pauses while the video plays.</p>
+          <h2>${escapeHtml(state.selectedMediaTitle)}</h2>
+          <p>${escapeHtml(state.selectedMedia)} · BGM pauses while the video plays.</p>
         </article>
         <video class="mobile-mv" id="mobileMv" controls playsinline preload="metadata" poster="assets/screens/mv.jpg">
           <source src="assets/una-no-limit.mp4" type="video/mp4">
@@ -1413,14 +1271,17 @@
         input.focus();
         return;
       }
-      publishLocalPost(text);
+      state.posts.unshift({ text, createdAt: new Date().toISOString() });
+      saveState();
+      toast("POST published to the fan space.");
+      renderMobilePage();
     });
 
     $("#mobileLanguage")?.addEventListener("change", (event) => {
       state.language = event.target.value;
       $("#languageSelect").value = state.language;
       saveState();
-      toast("Language preference saved. This edition is in English.");
+      toast("Language preference saved.");
     });
 
     $("#mobileVolume")?.addEventListener("input", (event) => {
@@ -1463,15 +1324,20 @@
       input.value = "";
     });
     $("#mobileChatInput")?.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+      if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
         mobileChatForm?.requestSubmit();
       }
     });
 
     const mobileMv = $("#mobileMv");
-    if (mobileMv) bindMvEvents(mobileMv);
-    syncMusic();
+    mobileMv?.addEventListener("play", () => {
+      $("#bgmAudio").pause();
+      mobileMv.volume = state.volume / 100;
+    });
+    mobileMv?.addEventListener("ended", () => {
+      if (state.bgmEnabled) $("#bgmAudio").play().catch(() => {});
+    });
     requestAnimationFrame(() => {
       const messages = $("#mobileMessages");
       if (messages) messages.scrollTop = messages.scrollHeight;
@@ -1500,7 +1366,6 @@
     const menu = $("#mobileMenuPanel");
     menu?.classList.remove("is-open");
     menu?.setAttribute("aria-hidden", "true");
-    if (menu) menu.inert = true;
     $("#mobileMenuButton")?.setAttribute("aria-expanded", "false");
   }
 
@@ -1548,7 +1413,7 @@
       const match = text.match(pattern);
       if (match) remember(field, match[1].trim().replace(/[.!。！]+$/, ""));
     });
-    if (/\bforget\b/i.test(text) || text.includes("忘记")) {
+    if (text.toLowerCase().includes("forget") || text.includes("忘记")) {
       memory.likedSongs = [];
       memory.favColors = [];
       memory.hobbies = [];
@@ -1561,8 +1426,7 @@
   function buildUnaReply(text) {
     const memory = getMemory();
     const value = text.toLowerCase();
-    if (/\bforget\b/i.test(text) || text.includes("忘记")) return "Okay. I cleared the saved preferences for this demo.";
-    const color = memory.favColors?.at(-1);
+    const color = memory.favColors?.[0];
     const song = memory.likedSongs?.[0];
     if (value.includes("music") || value.includes("song") || text.includes("歌")) {
       return song
@@ -1572,44 +1436,52 @@
     if (value.includes("concert") || text.includes("演唱会")) {
       return "December 25. The room will change three times. Save your place.";
     }
-    if (color && /favorite color|favourite color|喜欢的颜色/i.test(text)) {
-      return `${color}… I’ll remember that. Thanks for telling me.`;
-    }
-    if (/\b(hello|hi|hey)\b/.test(value) || text.includes("你好")) {
+    if (color) return `${color}… that suits this conversation. I’ll remember you like it.`;
+    if (value.includes("hello") || value.includes("hi") || text.includes("你好")) {
       return "Hi. I was wondering when you’d come back online.";
     }
     return "I’m listening. Tell me the part you haven’t said yet.";
   }
 
   function sendChatMessage(text) {
-    const cleanText = text.trim();
-    if (!cleanText) return;
     if (!isLoggedIn()) {
-      requestLogin({ type: "chat", text: cleanText });
+      requestLogin({ type: "chat", text });
       return;
     }
-    const history = getChatHistory();
-    const key = accountKey();
+    const cleanText = text.trim();
+    if (!cleanText) return;
+    const privateName = isMobileLayout() ? state.activePrivateChat : null;
+    const history = privateName ? directChatHistory(privateName) : getChatHistory();
     history.push({ from: "user", text: cleanText, at: new Date().toISOString() });
-    rememberSharedDetails(cleanText);
-    const reply = buildUnaReply(cleanText);
+    if (!privateName) rememberSharedDetails(cleanText);
     saveState();
     updateChatStream();
     renderMobilePage();
+    const reply = privateName
+      ? `Got it. I’ll keep this between us, ${state.session.username}.`
+      : buildUnaReply(cleanText);
+    const sendButton = isMobileLayout()
+      ? $("#mobileChatForm button[type='submit']")
+      : $("#chatSend");
+    if (sendButton) {
+      sendButton.disabled = true;
+      sendButton.textContent = "SENDING";
+    }
     updateTypingIndicator(true);
-    setTimeout(() => {
+    clearTimeout(chatReplyTimer);
+    chatReplyTimer = setTimeout(() => {
       history.push({ from: "una", text: reply, at: new Date().toISOString() });
       saveState();
-      if (accountKey() !== key || state.activeTab !== "chat") return;
-      const draft = $("#mobileChatInput")?.value;
-      const restoreFocus = document.activeElement === $("#mobileChatInput");
+      updateTypingIndicator(false);
       updateChatStream();
       renderMobilePage();
-      const input = $("#mobileChatInput");
-      if (input) input.value = draft || "";
-      if (restoreFocus) input?.focus();
-      toast("UNA replied in this local demo.");
+      if (sendButton) {
+        sendButton.disabled = false;
+        sendButton.textContent = "SENT";
+      }
+      toast(privateName ? `Message sent to ${privateName}.` : "UNA replied.");
     }, 760);
+    toast("Message sent to UNA.");
   }
 
   document.addEventListener("click", (event) => {
@@ -1635,17 +1507,35 @@
 
     const mediaButton = event.target.closest("[data-media]");
     if (mediaButton) {
-      const title = mediaButton.querySelector(".sr-only")?.textContent
-        || mediaButton.firstChild.textContent.trim();
-      showDialog({
-        title, kicker: "UNA CHANNEL", body: "This video has not been released yet.", confirm: "CLOSE"
-      });
+      state.selectedMedia = mediaButton.dataset.media;
+      state.selectedMediaTitle = mediaButton.dataset.media === "UNA — “NO LIMIT”"
+        ? "“NO LIMIT” MUSIC VIDEO"
+        : mediaButton.dataset.media.toUpperCase();
+      $("#mvLiveTitle").textContent = state.selectedMediaTitle;
+      $("#mvLiveLabel").hidden = mediaButton.dataset.media === "UNA — “NO LIMIT”";
+      saveState();
+      openScreen("mv");
+      toast(`${mediaButton.dataset.media} selected. This demo uses the supplied No Limit video.`);
       return;
     }
 
-    const character = event.target.closest("[data-character], [data-mobile-character]");
+    const character = event.target.closest("[data-character]");
     if (character) {
-      interactWithUna(character);
+      interactWithUna();
+      return;
+    }
+
+    const mobileCharacter = event.target.closest("[data-mobile-character]");
+    if (mobileCharacter) {
+      const art = $("#mobileHeroArt");
+      art?.classList.remove("is-greeting");
+      void art?.offsetWidth;
+      art?.classList.add("is-greeting");
+      mobileCharacter.textContent = "SHY MODE";
+      setTimeout(() => {
+        art?.classList.remove("is-greeting");
+        mobileCharacter.textContent = "INTRODUCE UNA";
+      }, 900);
       return;
     }
 
@@ -1680,18 +1570,13 @@
 
     const like = event.target.closest("[data-like]");
     if (like) {
-      togglePostAction("like", postIdFor(like));
+      toggleLike(like);
       return;
     }
 
     const bookmark = event.target.closest("[data-bookmark]");
     if (bookmark) {
-      togglePostAction("bookmark", postIdFor(bookmark));
-      return;
-    }
-
-    if (event.target.closest("[data-local-posts]")) {
-      showLocalPosts();
+      toggleBookmark(bookmark);
       return;
     }
 
@@ -1722,7 +1607,6 @@
     const category = event.target.closest("[data-shop-category]");
     if (category) {
       state.selectedShopCategory = category.dataset.shopCategory;
-      updateShopCategory();
       $(".shop-physical").classList.toggle("is-selected", state.selectedShopCategory === "physical");
       $(".shop-virtual").classList.toggle("is-selected", state.selectedShopCategory === "virtual");
       saveState();
@@ -1747,7 +1631,7 @@
     if (signout) {
       state.session = null;
       state.reserved = false;
-      updateFanCount();
+      state.activePrivateChat = null;
       saveState();
       updateAuthView();
       toast("Signed out.");
@@ -1772,6 +1656,7 @@
     const mobileTabClose = event.target.closest("[data-mobile-tab-close]");
     if (mobileTabClose) {
       closeTab(mobileTabClose.dataset.mobileTabClose);
+      renderMobilePage();
       return;
     }
 
@@ -1784,7 +1669,7 @@
 
     const emoji = event.target.closest("[data-emoji]");
     if (emoji) {
-      const input = $(isMobileLayout() ? "#mobileChatInput" : "#chatInput");
+      const input = $("#chatInput") || $("#mobileChatInput");
       if (input) {
         input.value += emoji.dataset.emoji;
         input.focus();
@@ -1798,8 +1683,15 @@
       return;
     }
 
+    if (event.target.closest("[data-clear-private]")) {
+      state.activePrivateChat = null;
+      saveState();
+      renderMobilePage();
+      return;
+    }
+
     if (event.target.closest("[data-view-bookmarks]")) {
-      const count = accountActivity().bookmarks.length;
+      const count = state.bookmarks.length;
       toast(count ? `${count} bookmarked post${count === 1 ? "" : "s"} saved to this account.` : "No bookmarks saved yet.");
       return;
     }
@@ -1835,7 +1727,7 @@
       if (remaining <= 0) {
         clearInterval(codeTimer);
         sendButton.disabled = false;
-        sendButton.textContent = "DEMO CODE";
+        sendButton.textContent = "SEND CODE";
       } else {
         sendButton.textContent = `${remaining}s`;
       }
@@ -1873,8 +1765,11 @@
       requestLogin({ type: "post", text });
       return;
     }
+    state.posts.unshift({ text, createdAt: new Date().toISOString() });
+    saveState();
     input.value = "";
-    publishLocalPost(text);
+    renderMobilePage();
+    toast("POST published to the fan space.");
   });
 
   $("#chatForm").addEventListener("submit", (event) => {
@@ -1899,23 +1794,12 @@
   $("#volumeSlider").addEventListener("input", (event) => {
     state.volume = Number(event.target.value);
     $("#bgmAudio").volume = state.volume / 100;
-    $("#mvVideo").volume = state.volume / 100;
     saveState();
   });
 
   $("#mvPlay").addEventListener("click", startVideo);
   $("#mvCloseVideo").addEventListener("click", resetMvCover);
-  function bindMvEvents(video) {
-    video.volume = state.volume / 100;
-    for (const event of ["playing", "pause", "ended", "error"]) {
-      video.addEventListener(event, () => syncVideoPlayback(video));
-    }
-  }
-  bindMvEvents($("#mvVideo"));
   $("#mvVideo").addEventListener("ended", resetMvCover);
-  for (const event of ["playing", "pause", "error"]) {
-    $("#bgmAudio").addEventListener(event, syncMusic);
-  }
   $("#mvVideo").addEventListener("error", () => {
     resetMvCover();
     toast("The MV could not be loaded.");
@@ -1928,8 +1812,8 @@
   });
   $("#dialogConfirm").addEventListener("click", () => {
     const action = dialogAction;
-    if (action?.() === false) return;
     closeDialog();
+    if (action) action();
   });
 
   $("#mobileMenuButton").addEventListener("click", () => {
@@ -1937,25 +1821,18 @@
     const open = !panel.classList.contains("is-open");
     panel.classList.toggle("is-open", open);
     panel.setAttribute("aria-hidden", String(!open));
-    panel.inert = !open;
-    if (open) $("#mobileMenuClose").focus();
     $("#mobileMenuButton").setAttribute("aria-expanded", String(open));
   });
 
   $("#mobileMenuClose").addEventListener("click", () => {
     $("#mobileMenuPanel").classList.remove("is-open");
     $("#mobileMenuPanel").setAttribute("aria-hidden", "true");
-    $("#mobileMenuPanel").inert = true;
     $("#mobileMenuButton").setAttribute("aria-expanded", "false");
     $("#mobileMenuButton").focus();
   });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && $("#mobileMenuPanel").classList.contains("is-open")) {
-      $("#mobileMenuClose").click();
-      return;
-    }
-    if (state.activeTab !== "intro" || $("#designDialog").open) return;
+    if (state.activeTab !== "intro") return;
     const target = event.target;
     if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) return;
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
@@ -1968,86 +1845,96 @@
     toast(`${currentOutfit().name} selected.`);
   });
 
-  window.matchMedia("(max-width: 800px), (max-aspect-ratio: 1/1)").addEventListener("change", () => {
-    if (state.activeTab === "mv") resetMvCover();
-    updateMobileChrome();
+  window.addEventListener("resize", () => {
+    renderMobilePage();
   });
 
   window.addEventListener("popstate", () => {
     const route = location.hash.slice(1);
-    if (!route || Object.hasOwn(SCREENS, route)) activateScreen(route || "home", { updateHistory: false });
+    if (SCREENS[route]) activateScreen(route, { addTab: true, updateHistory: false });
   });
 
-  function loadCharacterAction(action) {
-    if (!characterImages.has(action.name)) {
-      const request = new Promise((resolve, reject) => {
-        const image = new Image();
-        image.onload = () => resolve(image);
-        image.onerror = reject;
-        image.src = action.file;
-      });
-      characterImages.set(action.name, request);
-      request.catch(() => characterImages.delete(action.name));
-    }
-    return characterImages.get(action.name);
-  }
-
-  async function interactWithUna(trigger) {
+  function interactWithUna() {
     if (characterPlaying) return;
     const action = CHARACTER_ACTIONS[state.hasSeenCharacterGreeting ? 1 : 0];
-    const mobile = trigger.hasAttribute("data-mobile-character");
-    const canvas = $(mobile ? "#mobileHomeSprite" : "#homeSprite");
-    const status = $(mobile ? "#mobileCharacterStatus" : "#characterStatus");
+    const canvas = $("#homeSprite");
     const context = canvas.getContext("2d");
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    characterPlaying = true;
-    trigger.setAttribute("aria-busy", "true");
-    try {
-      const image = await loadCharacterAction(action);
-      if (!trigger.isConnected || state.activeTab !== "home") return;
-      function draw(frame) {
-        context.clearRect(0, 0, canvas.width, canvas.height);
-        context.drawImage(image,
-          (frame % CHARACTER_COLUMNS) * CHARACTER_CELL_WIDTH,
-          Math.floor(frame / CHARACTER_COLUMNS) * CHARACTER_CELL_HEIGHT,
-          CHARACTER_CELL_WIDTH, CHARACTER_CELL_HEIGHT, 0, 0, canvas.width, canvas.height);
-      }
-      draw(still ? 13 : 0);
-      canvas.classList.add("is-playing");
-      canvas.dataset.action = action.name;
-      status.textContent = action.name === "wave" ? "UNA is waving." : "UNA is feeling shy.";
-      await new Promise((resolve) => {
-        if (still) {
-          setTimeout(resolve, 1000);
-          return;
-        }
-        let start;
-        let last = 0;
-        const animate = (now) => {
-          start ??= now;
-          const frame = Math.floor((now - start) * CHARACTER_FPS / 1000);
-          if (frame >= action.frames || !canvas.isConnected || state.activeTab !== "home") {
-            resolve();
-            return;
-          }
-          if (frame !== last) draw(frame);
-          last = frame;
-          requestAnimationFrame(animate);
-        };
-        requestAnimationFrame(animate);
-      });
+    const status = $("#characterStatus");
+    const artboard = $(".artboard");
+
+    function draw(image, frame) {
+      const x = (frame % CHARACTER_COLUMNS) * CHARACTER_CELL_WIDTH;
+      const y = Math.floor(frame / CHARACTER_COLUMNS) * CHARACTER_CELL_HEIGHT;
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(
+        image,
+        x,
+        y,
+        CHARACTER_CELL_WIDTH,
+        CHARACTER_CELL_HEIGHT,
+        0,
+        0,
+        canvas.width,
+        canvas.height
+      );
+    }
+
+    function finish() {
+      characterPlaying = false;
+      characterFrame = null;
+      canvas.classList.remove("is-playing");
+      context.clearRect(0, 0, canvas.width, canvas.height);
       state.hasSeenCharacterGreeting = action.name === "wave";
       saveState();
-      status.textContent = "UNA returned to idle.";
-    } catch {
-      toast("The character animation could not load. Tap to try again.");
-    } finally {
-      canvas.classList.remove("is-playing");
-      delete canvas.dataset.action;
-      context.clearRect(0, 0, canvas.width, canvas.height);
-      trigger.removeAttribute("aria-busy");
-      characterPlaying = false;
+      status.textContent = action.name === "wave" ? "UNA waved." : "UNA returned to idle.";
     }
+
+    function fallBack() {
+      characterPlaying = false;
+      characterFrame = null;
+      canvas.classList.remove("is-playing");
+      artboard.classList.remove("character-greet", "character-shy");
+      void artboard.offsetWidth;
+      artboard.classList.add(action.name === "wave" ? "character-greet" : "character-shy");
+      setTimeout(() => artboard.classList.remove("character-greet", "character-shy"), 760);
+      state.hasSeenCharacterGreeting = action.name === "wave";
+      saveState();
+    }
+
+    const cached = characterImages.get(action.name);
+    const loading = cached || new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error(`Unable to load ${action.file}`));
+      image.src = action.file;
+    });
+    if (!cached) {
+      characterImages.set(action.name, loading);
+      loading.catch(() => characterImages.delete(action.name));
+    }
+
+    characterPlaying = true;
+    status.textContent = action.name === "wave" ? "UNA is waving." : "UNA is feeling shy.";
+    loading
+      .then((image) => {
+        draw(image, 0);
+        canvas.classList.add("is-playing");
+        let startedAt = 0;
+        let lastFrame = -1;
+        const animate = (now) => {
+          startedAt ||= now;
+          const frame = Math.floor((now - startedAt) * CHARACTER_FPS / 1000);
+          if (frame >= action.frames) {
+            finish();
+            return;
+          }
+          if (frame !== lastFrame) draw(image, frame);
+          lastFrame = frame;
+          characterFrame = requestAnimationFrame(animate);
+        };
+        characterFrame = requestAnimationFrame(animate);
+      })
+      .catch(fallBack);
   }
 
   function initialize() {
@@ -2061,20 +1948,25 @@
       if (!state.openTabs.includes("auth")) state.openTabs.push("auth");
     }
     document.body.dataset.theme = state.theme || "sky";
-    if (state.activeTab !== "home" && !state.openTabs.includes(state.activeTab)) state.openTabs.push(state.activeTab);
     $("#volumeSlider").value = state.volume;
     $("#bgmAudio").volume = state.volume / 100;
     $("#mvVideo").volume = state.volume / 100;
     $("#languageSelect").value = state.language;
-    $("#mvLiveLabel").hidden = true;
+    $("#mvLiveTitle").textContent = state.selectedMediaTitle;
+    $("#mvLiveLabel").hidden = state.selectedMedia === "UNA — “NO LIMIT”";
     $$("button[data-theme]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.theme === state.theme)));
     $(".shop-physical").classList.toggle("is-selected", state.selectedShopCategory === "physical");
     $(".shop-virtual").classList.toggle("is-selected", state.selectedShopCategory === "virtual");
     $(`.history-${state.selectedNewsItem}`)?.classList.add("is-selected");
-    syncPostActions();
-    updateShopCategory();
+    $$("[data-like]").forEach((button, index) => {
+      const id = index === 0 ? "m3lody" : "una-fan01";
+      button.setAttribute("aria-pressed", String(state.likes.includes(id)));
+    });
+    $$("[data-bookmark]").forEach((button, index) => {
+      const id = index === 0 ? "m3lody" : "una-fan01";
+      button.setAttribute("aria-pressed", String(state.bookmarks.includes(id)));
+    });
     setAuthMode("signin");
-    migrateLegacyChat();
     updateAuthView();
     updateFanCount();
     updateOutfitView();
@@ -2082,11 +1974,23 @@
     updateChatStream();
     $(".community-friends-tab")?.classList.toggle("is-selected", state.communitySideTab === "friends");
     $(".community-chat-tab")?.classList.toggle("is-selected", state.communitySideTab === "chat");
-    syncMusic();
+    $("#musicIndicator").hidden = !state.bgmEnabled;
     activateScreen(state.activeTab, { addTab: false, updateHistory: false });
     if (isLoggedIn() && getChatHistory().length) $("#chatInput").placeholder = "TYPE A MESSAGE...";
     updateMobileChrome();
     renderMobilePage();
+    CHARACTER_ACTIONS.forEach((action) => {
+      const image = new Image();
+      image.src = action.file;
+      characterImages.set(
+        action.name,
+        new Promise((resolve, reject) => {
+          if (image.complete && image.naturalWidth) resolve(image);
+          image.onload = () => resolve(image);
+          image.onerror = () => reject(new Error(`Unable to load ${action.file}`));
+        })
+      );
+    });
   }
 
   initialize();
