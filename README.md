@@ -41,6 +41,8 @@ The nine screen images were checked against their source files by SHA-256 and ar
 - Home BGM toggle using the supplied `bgm1.mp3`
 - Click UNA to play the supplied Wave and Shy animation frames without changing the default screenshot
 - Original `MV.mp4` playback; BGM pauses while the MV is playing
+- Custom MV player progress with click-to-seek and draggable scrubbing
+- Timed danmaku with on/off controls and locally persisted viewer comments
 - Introduction, News, Community, Shop, Setting, Chat, Sign In / Sign Up, and Profile routes
 - Reservation, post, comment/like/bookmark, purchase-demo, settings, and account state
 - Persistent tabs, login, music, profile, and content state through `localStorage`

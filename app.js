@@ -106,6 +106,17 @@
   const CHARACTER_COLUMNS = 6;
   const CHARACTER_CELL_WIDTH = 320;
   const CHARACTER_CELL_HEIGHT = 504;
+  const DANMAKU_CUES = [
+    { progress: .035, text: "NO LIMIT!!!" },
+    { progress: .12, text: "UNA IS GLOWING" },
+    { progress: .22, text: "THIS CHOREO!!!" },
+    { progress: .33, text: "REPEAT 1000X" },
+    { progress: .45, text: "THE VISUALS??" },
+    { progress: .58, text: "that beat is unreal" },
+    { progress: .71, text: "UNA WORLD FOREVER" },
+    { progress: .84, text: "ONE MORE TIME!" }
+  ];
+  const DANMAKU_TONES = ["plain", "pink", "lime", "sky"];
   const defaultState = {
     openTabs: [],
     activeTab: "home",
@@ -128,6 +139,8 @@
     memoryByAccount: {},
     selectedMedia: "UNA — “NO LIMIT”",
     selectedMediaTitle: "“NO LIMIT” MUSIC VIDEO",
+    danmakuEnabled: true,
+    danmakuMessages: [],
     communitySideTab: "friends",
     directChats: {},
     activePrivateChat: null,
@@ -154,6 +167,11 @@
         chatByAccount: stored.chatByAccount && typeof stored.chatByAccount === "object" ? stored.chatByAccount : {},
         memoryByAccount: stored.memoryByAccount && typeof stored.memoryByAccount === "object" ? stored.memoryByAccount : {},
         directChats: stored.directChats && typeof stored.directChats === "object" ? stored.directChats : {},
+        danmakuMessages: Array.isArray(stored.danmakuMessages)
+          ? stored.danmakuMessages
+            .filter((message) => message && typeof message.text === "string")
+            .slice(-80)
+          : [],
         mobileMenuOpen: false,
         openTabs,
         activeTab: SCREENS[stored.activeTab] ? stored.activeTab : "home"
@@ -179,6 +197,7 @@
   let chatReplyTimer = null;
   let mvBgmWasEnabled = false;
   const characterImages = new Map();
+  const mvPlayerRuntimes = new WeakMap();
 
   function saveState() {
     try {
@@ -197,6 +216,198 @@
       '"': "&quot;",
       "'": "&#039;"
     })[character]);
+  }
+
+  function formatMediaTime(value) {
+    const seconds = Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+    return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+  }
+
+  function danmakuRuntime(video) {
+    let runtime = mvPlayerRuntimes.get(video);
+    if (!runtime) {
+      runtime = {
+        cueIndex: 0,
+        lastTime: 0,
+        shownMessages: new Set()
+      };
+      mvPlayerRuntimes.set(video, runtime);
+    }
+    return runtime;
+  }
+
+  function resetDanmakuRuntime(video) {
+    const runtime = danmakuRuntime(video);
+    runtime.cueIndex = 0;
+    runtime.lastTime = 0;
+    runtime.shownMessages.clear();
+  }
+
+  function syncDanmakuToggles() {
+    $$(".mv-danmaku-toggle").forEach((button) => {
+      button.setAttribute("aria-pressed", String(state.danmakuEnabled));
+      button.setAttribute("aria-label", state.danmakuEnabled ? "Turn danmaku off" : "Turn danmaku on");
+      button.textContent = state.danmakuEnabled ? "DANMAKU ON" : "DANMAKU OFF";
+    });
+    $$(".mv-danmaku-layer, .mobile-mv-danmaku").forEach((layer) => {
+      if (!state.danmakuEnabled) layer.replaceChildren();
+    });
+  }
+
+  function syncDanmakuVisibility(video, layer) {
+    const visible = Boolean(state.danmakuEnabled && !video.paused && !video.ended);
+    layer.classList.toggle("is-visible", visible);
+    layer.setAttribute("aria-hidden", String(!visible));
+  }
+
+  function emitDanmaku(layer, text, { tone = "", duration = 8 } = {}) {
+    if (!layer || !state.danmakuEnabled) return;
+    const value = String(text).trim().slice(0, 60);
+    if (!value) return;
+
+    const lane = Number(layer.dataset.nextLane || 0) % 5;
+    layer.dataset.nextLane = String(lane + 1);
+    const item = document.createElement("span");
+    item.className = "mv-danmaku-item";
+    item.dataset.tone = tone || DANMAKU_TONES[lane % DANMAKU_TONES.length];
+    item.textContent = value;
+    item.style.setProperty("--mv-lane", `${5 + lane * 14}%`);
+    item.style.setProperty("--mv-duration", `${duration + (lane % 3) * .65}s`);
+    layer.append(item);
+
+    while (layer.childElementCount > 24) layer.firstElementChild?.remove();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      item.classList.add("is-reduced");
+      setTimeout(() => item.remove(), 2800);
+    } else {
+      item.addEventListener("animationend", () => item.remove(), { once: true });
+    }
+  }
+
+  function updateDanmakuCues(video, layer) {
+    if (!state.danmakuEnabled || video.paused || !Number.isFinite(video.duration) || !video.duration) return;
+    const runtime = danmakuRuntime(video);
+    const currentTime = video.currentTime;
+    const cueTimes = DANMAKU_CUES.map((cue) => cue.progress * video.duration);
+
+    if (currentTime + .25 < runtime.lastTime) {
+      runtime.cueIndex = cueTimes.findIndex((cueTime) => cueTime >= currentTime);
+      if (runtime.cueIndex < 0) runtime.cueIndex = cueTimes.length;
+    } else if (currentTime > runtime.lastTime + 2.5) {
+      while (runtime.cueIndex < cueTimes.length && cueTimes[runtime.cueIndex] < currentTime - .4) {
+        runtime.cueIndex += 1;
+      }
+    }
+
+    while (runtime.cueIndex < cueTimes.length && cueTimes[runtime.cueIndex] <= currentTime) {
+      emitDanmaku(layer, DANMAKU_CUES[runtime.cueIndex].text);
+      runtime.cueIndex += 1;
+    }
+
+    state.danmakuMessages.forEach((message) => {
+      if (
+        message.id
+        && !runtime.shownMessages.has(message.id)
+        && Number.isFinite(message.time)
+        && message.time <= currentTime
+        && currentTime - message.time < 3
+      ) {
+        runtime.shownMessages.add(message.id);
+        emitDanmaku(layer, message.text, { duration: 9 });
+      }
+    });
+    runtime.lastTime = currentTime;
+  }
+
+  function bindDanmakuControls(video, layer, toggle, form, input) {
+    resetDanmakuRuntime(video);
+    syncDanmakuToggles();
+    syncDanmakuVisibility(video, layer);
+
+    toggle.addEventListener("click", () => {
+      state.danmakuEnabled = !state.danmakuEnabled;
+      saveState();
+      syncDanmakuToggles();
+      syncDanmakuVisibility(video, layer);
+      toast(state.danmakuEnabled ? "Danmaku is on." : "Danmaku is off.");
+    });
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const text = input.value.trim();
+      if (!text) {
+        toast("Write a comment before sending.");
+        input.focus();
+        return;
+      }
+      const message = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        text: text.slice(0, 60),
+        author: state.session?.username || "GUEST",
+        time: Number.isFinite(video.currentTime) ? video.currentTime : 0,
+        createdAt: new Date().toISOString()
+      };
+      state.danmakuMessages.push(message);
+      state.danmakuMessages = state.danmakuMessages.slice(-80);
+      state.danmakuEnabled = true;
+      danmakuRuntime(video).shownMessages.add(message.id);
+      saveState();
+      syncDanmakuToggles();
+      emitDanmaku(layer, message.text, { tone: "pink", duration: 9 });
+      syncDanmakuVisibility(video, layer);
+      input.value = "";
+    });
+
+    ["play", "pause", "ended"].forEach((eventName) => {
+      video.addEventListener(eventName, () => syncDanmakuVisibility(video, layer));
+    });
+    video.addEventListener("timeupdate", () => updateDanmakuCues(video, layer));
+    video.addEventListener("seeked", () => {
+      resetDanmakuRuntime(video);
+      danmakuRuntime(video).lastTime = video.currentTime;
+      danmakuRuntime(video).cueIndex = DANMAKU_CUES.findIndex(
+        (cue) => cue.progress * video.duration >= video.currentTime
+      );
+      if (danmakuRuntime(video).cueIndex < 0) danmakuRuntime(video).cueIndex = DANMAKU_CUES.length;
+    });
+  }
+
+  function bindMediaProgress(video, progress, timeLabel) {
+    const update = (overrideTime = null) => {
+      const duration = Number.isFinite(video.duration) ? video.duration : 0;
+      const current = Number.isFinite(overrideTime) ? overrideTime : video.currentTime;
+      progress.max = duration || 0;
+      if (progress.dataset.scrubbing !== "true") progress.value = Math.min(current || 0, duration || 0);
+      const ratio = duration ? Math.min(1, Math.max(0, current / duration)) : 0;
+      progress.style.setProperty("--mv-progress", `${ratio * 100}%`);
+      timeLabel.textContent = `${formatMediaTime(current)} / ${formatMediaTime(duration)}`;
+    };
+
+    const seek = () => {
+      const duration = Number.isFinite(video.duration) ? video.duration : 0;
+      if (!duration) return;
+      const nextTime = Math.min(duration, Math.max(0, Number(progress.value)));
+      video.currentTime = nextTime;
+      update(nextTime);
+    };
+
+    progress.addEventListener("pointerdown", () => {
+      progress.dataset.scrubbing = "true";
+    });
+    progress.addEventListener("input", () => {
+      progress.dataset.scrubbing = "true";
+      seek();
+    });
+    ["change", "pointerup", "pointercancel", "blur"].forEach((eventName) => {
+      progress.addEventListener(eventName, () => {
+        progress.dataset.scrubbing = "false";
+        update();
+      });
+    });
+    ["loadedmetadata", "durationchange", "timeupdate", "seeked", "emptied"].forEach((eventName) => {
+      video.addEventListener(eventName, () => update());
+    });
+    update();
   }
 
   function isMobileLayout() {
@@ -697,9 +908,17 @@
 
   function startVideo() {
     const video = $("#mvVideo");
+    const controls = $("#mvPlayerControls");
+    const danmakuLayer = $("#mvDanmakuLayer");
+    if (Number.isFinite(video.duration) && video.currentTime >= video.duration - .1) video.currentTime = 0;
+    resetDanmakuRuntime(video);
     video.classList.add("is-playing");
+    controls.classList.add("is-playing");
     $("#mvPlay").classList.add("is-playing");
     $("#mvCloseVideo").classList.add("is-playing");
+    $("#mvPlayToggle").textContent = "PAUSE";
+    danmakuLayer.replaceChildren();
+    $(".mv-danmaku-toggle")?.setAttribute("aria-pressed", String(state.danmakuEnabled));
     $("#musicIndicator").hidden = true;
     $("#bgmAudio").pause();
     $("#bgmAudio").muted = true;
@@ -712,16 +931,41 @@
     }
   }
 
+  function toggleMvPlayback() {
+    const video = $("#mvVideo");
+    if (video.paused) {
+      const attempt = video.play();
+      if (attempt) {
+        attempt.catch(() => {
+          toast("The MV could not resume. Check assets/una-no-limit.mp4.");
+        });
+      }
+    } else {
+      video.pause();
+    }
+  }
+
   function resetMvCover() {
     const video = $("#mvVideo");
     if (!video) return;
     video.pause();
+    try {
+      video.currentTime = 0;
+    } catch {
+      // Metadata may not be available yet.
+    }
     video.classList.remove("is-playing");
+    $("#mvPlayerControls").classList.remove("is-playing");
+    $("#mvDanmakuLayer").replaceChildren();
+    $("#mvDanmakuLayer").classList.remove("is-visible");
+    $("#mvPlayToggle").textContent = "PLAY";
     $("#mvPlay").classList.remove("is-playing");
     $("#mvCloseVideo").classList.remove("is-playing");
     $("#musicIndicator").hidden = !state.bgmEnabled;
-    $("#bgmAudio").muted = false;
-    $("#bgmAudio").volume = state.volume / 100;
+    const audio = $("#bgmAudio");
+    audio.muted = false;
+    audio.volume = state.volume / 100;
+    if (state.bgmEnabled) audio.play().catch(() => {});
   }
 
   function setAuthMode(mode) {
@@ -1232,9 +1476,34 @@
           <h2>${escapeHtml(state.selectedMediaTitle)}</h2>
           <p>${escapeHtml(state.selectedMedia)} · BGM pauses while the video plays.</p>
         </article>
-        <video class="mobile-mv" id="mobileMv" controls playsinline preload="metadata" poster="assets/screens/mv.jpg">
-          <source src="assets/una-no-limit.mp4" type="video/mp4">
-        </video>
+        <div class="mobile-mv-player">
+          <video class="mobile-mv" id="mobileMv" playsinline preload="metadata" poster="assets/screens/mv.jpg">
+            <source src="assets/una-no-limit.mp4" type="video/mp4">
+          </video>
+          <div class="mobile-mv-danmaku" id="mobileMvDanmaku" aria-hidden="true"></div>
+          <div class="mobile-mv-controls">
+            <input
+              class="mobile-mv-progress"
+              id="mobileMvProgress"
+              type="range"
+              min="0"
+              max="0"
+              value="0"
+              step="0.01"
+              aria-label="MV playback progress"
+            >
+            <div class="mobile-mv-meta">
+              <span id="mobileMvTime">00:00 / 00:00</span>
+              <button class="mv-danmaku-toggle" id="mobileMvDanmakuToggle" type="button" aria-pressed="${state.danmakuEnabled}">DANMAKU ${state.danmakuEnabled ? "ON" : "OFF"}</button>
+              <button id="mobileMvPlayToggle" type="button" aria-label="Play music video">PLAY</button>
+            </div>
+            <form class="mobile-mv-danmaku-form" id="mobileMvDanmakuForm">
+              <label class="sr-only" for="mobileMvDanmakuInput">Send a danmaku message</label>
+              <input id="mobileMvDanmakuInput" type="text" maxlength="60" autocomplete="off" placeholder="Send a comment...">
+              <button type="submit">SEND</button>
+            </form>
+          </div>
+        </div>
         <article class="mobile-card">
           <span class="mobile-kicker">MUSIC VIDEO</span>
           <h3>NO LIMIT</h3>
@@ -1314,13 +1583,54 @@
     });
 
     const mobileMv = $("#mobileMv");
-    mobileMv?.addEventListener("play", () => {
-      $("#bgmAudio").pause();
+    if (mobileMv) {
+      const mobileProgress = $("#mobileMvProgress");
+      const mobileTime = $("#mobileMvTime");
+      const mobilePlayToggle = $("#mobileMvPlayToggle");
+      const mobileDanmakuLayer = $("#mobileMvDanmaku");
+      const mobileDanmakuToggle = $("#mobileMvDanmakuToggle");
+      const mobileDanmakuForm = $("#mobileMvDanmakuForm");
+      const mobileDanmakuInput = $("#mobileMvDanmakuInput");
       mobileMv.volume = state.volume / 100;
-    });
-    mobileMv?.addEventListener("ended", () => {
-      if (state.bgmEnabled) $("#bgmAudio").play().catch(() => {});
-    });
+      bindMediaProgress(mobileMv, mobileProgress, mobileTime);
+      bindDanmakuControls(
+        mobileMv,
+        mobileDanmakuLayer,
+        mobileDanmakuToggle,
+        mobileDanmakuForm,
+        mobileDanmakuInput
+      );
+      mobilePlayToggle.addEventListener("click", () => {
+        if (mobileMv.paused || mobileMv.ended) {
+          if (mobileMv.ended) mobileMv.currentTime = 0;
+          mobileMv.play().catch(() => toast("The MV could not resume."));
+        } else {
+          mobileMv.pause();
+        }
+      });
+      mobileMv.addEventListener("play", () => {
+        $("#bgmAudio").pause();
+        $("#musicIndicator").hidden = true;
+        mobileMv.volume = state.volume / 100;
+        mobilePlayToggle.textContent = "PAUSE";
+        mobilePlayToggle.setAttribute("aria-label", "Pause music video");
+      });
+      mobileMv.addEventListener("pause", () => {
+        if (!mobileMv.ended) {
+          mobilePlayToggle.textContent = "PLAY";
+          mobilePlayToggle.setAttribute("aria-label", "Play music video");
+          if (state.bgmEnabled) {
+            $("#bgmAudio").play().catch(() => {});
+            $("#musicIndicator").hidden = false;
+          }
+        }
+      });
+      mobileMv.addEventListener("ended", () => {
+        mobilePlayToggle.textContent = "PLAY";
+        mobilePlayToggle.setAttribute("aria-label", "Replay music video");
+        if (state.bgmEnabled) $("#bgmAudio").play().catch(() => {});
+      });
+    }
     requestAnimationFrame(() => {
       const messages = $("#mobileMessages");
       if (messages) messages.scrollTop = messages.scrollHeight;
@@ -1915,10 +2225,26 @@
     saveState();
   });
 
+  const desktopMv = $("#mvVideo");
+  bindMediaProgress(desktopMv, $("#mvProgress"), $("#mvTime"));
+  bindDanmakuControls(
+    desktopMv,
+    $("#mvDanmakuLayer"),
+    $("#mvDanmakuToggle"),
+    $("#mvDanmakuForm"),
+    $("#mvDanmakuInput")
+  );
   $("#mvPlay").addEventListener("click", startVideo);
+  $("#mvPlayToggle").addEventListener("click", toggleMvPlayback);
   $("#mvCloseVideo").addEventListener("click", resetMvCover);
-  $("#mvVideo").addEventListener("ended", resetMvCover);
-  $("#mvVideo").addEventListener("error", () => {
+  desktopMv.addEventListener("play", () => {
+    $("#mvPlayToggle").textContent = "PAUSE";
+  });
+  desktopMv.addEventListener("pause", () => {
+    $("#mvPlayToggle").textContent = "PLAY";
+  });
+  desktopMv.addEventListener("ended", resetMvCover);
+  desktopMv.addEventListener("error", () => {
     resetMvCover();
     toast("The MV could not be loaded.");
   });

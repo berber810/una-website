@@ -486,6 +486,238 @@ input::placeholder {
   pointer-events: auto;
 }
 
+.mv-danmaku-layer {
+  position: absolute;
+  z-index: 63;
+  top: 12%;
+  left: 8.2%;
+  width: 87.5%;
+  height: 64%;
+  overflow: hidden;
+  border-radius: 14px;
+  opacity: 0;
+  pointer-events: none !important;
+  transition: opacity .2s ease;
+}
+
+.mv-danmaku-layer.is-visible {
+  opacity: 1;
+}
+
+.mv-danmaku-item {
+  position: absolute;
+  top: var(--mv-lane, 8%);
+  left: 100%;
+  display: block;
+  max-width: 70%;
+  padding: 7px 13px;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: rgba(247, 255, 252, .92);
+  box-shadow: 3px 3px 0 rgba(21, 21, 31, .18);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: clamp(10px, 1vw, 18px);
+  font-weight: 800;
+  letter-spacing: .03em;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: mvDanmakuDrift var(--mv-duration, 8s) linear forwards;
+  will-change: transform;
+}
+
+.mv-danmaku-item[data-tone="pink"] {
+  background: rgba(255, 227, 241, .94);
+}
+
+.mv-danmaku-item[data-tone="lime"] {
+  background: rgba(244, 255, 158, .95);
+}
+
+.mv-danmaku-item[data-tone="sky"] {
+  background: rgba(216, 255, 244, .95);
+}
+
+.mv-danmaku-item.is-reduced {
+  right: 4%;
+  left: auto;
+  max-width: 92%;
+  animation: none;
+}
+
+.mv-player-controls {
+  position: absolute;
+  z-index: 78;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mv-progress {
+  --mv-progress: 0%;
+  position: absolute;
+  right: 9.2%;
+  bottom: 2.65%;
+  left: 9.2%;
+  width: 81.6%;
+  height: 4.5%;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.mv-progress::-webkit-slider-runnable-track {
+  height: 12px;
+  border: 1px solid rgba(255, 255, 255, .76);
+  border-radius: 999px;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, .94) 0 var(--mv-progress), rgba(255, 255, 255, .32) var(--mv-progress) 100%);
+  box-shadow: 0 1px 5px rgba(21, 21, 31, .22);
+}
+
+.mv-progress::-webkit-slider-thumb {
+  width: 46px;
+  height: 22px;
+  margin-top: -6px;
+  border: 2px solid rgba(21, 21, 31, .32);
+  border-radius: 999px;
+  background: rgba(247, 255, 252, .94);
+  box-shadow: 0 3px 8px rgba(21, 21, 31, .2);
+  cursor: grab;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.mv-progress:active::-webkit-slider-thumb {
+  cursor: grabbing;
+  transform: scale(1.03);
+}
+
+.mv-progress::-moz-range-track {
+  height: 12px;
+  border: 1px solid rgba(255, 255, 255, .76);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .32);
+  box-shadow: 0 1px 5px rgba(21, 21, 31, .22);
+}
+
+.mv-progress::-moz-range-progress {
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .94);
+}
+
+.mv-progress::-moz-range-thumb {
+  width: 46px;
+  height: 22px;
+  border: 2px solid rgba(21, 21, 31, .32);
+  border-radius: 999px;
+  background: rgba(247, 255, 252, .94);
+  box-shadow: 0 3px 8px rgba(21, 21, 31, .2);
+  cursor: grab;
+}
+
+.mv-control-row {
+  position: absolute;
+  right: 8.6%;
+  bottom: 7.25%;
+  left: 8.6%;
+  display: grid;
+  grid-template-columns: auto auto auto minmax(180px, 1fr);
+  gap: 8px;
+  align-items: center;
+  min-height: 48px;
+  padding: 7px 9px;
+  border: 2px solid rgba(255, 255, 255, .72);
+  border-radius: 999px;
+  background: rgba(21, 21, 31, .82);
+  box-shadow: 0 8px 24px rgba(21, 21, 31, .22);
+  color: white;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: opacity .18s ease, transform .18s ease;
+  backdrop-filter: blur(12px);
+}
+
+.mv-player-controls.is-playing .mv-control-row {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.mv-control-button,
+.mv-danmaku-form button {
+  min-height: 32px;
+  padding: 0 13px;
+  border: 1px solid rgba(255, 255, 255, .72);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .12);
+  color: white;
+  font-family: var(--display);
+  font-size: clamp(8px, .72vw, 12px);
+  font-weight: 800;
+  letter-spacing: .05em;
+  cursor: pointer;
+}
+
+.mv-control-button[aria-pressed="true"] {
+  background: var(--lime);
+  color: var(--ink);
+}
+
+.mv-control-button:hover,
+.mv-danmaku-form button:hover {
+  background: var(--pink);
+  color: var(--ink);
+}
+
+.mv-time {
+  min-width: 90px;
+  font-size: clamp(8px, .68vw, 11px);
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
+
+.mv-danmaku-form {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) auto;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mv-danmaku-form input {
+  min-width: 0;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, .46);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .92);
+  color: var(--ink);
+  font-size: clamp(8px, .72vw, 12px);
+}
+
+.mv-danmaku-form input::placeholder {
+  color: rgba(21, 21, 31, .62) !important;
+}
+
+.mv-danmaku-form button {
+  min-height: 34px;
+  background: var(--pink);
+  color: var(--ink);
+}
+
+@keyframes mvDanmakuDrift {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(-100vw - 100%)); }
+}
+
 .mv-play {
   z-index: 65;
   top: 46.35%;
@@ -2756,11 +2988,159 @@ body[data-theme="flame"] .screen-shade {
   }
 
   .mobile-mv {
+    display: block;
     width: 100%;
     aspect-ratio: 16 / 9;
     border: 1.5px solid var(--ink);
     border-radius: 16px;
     background: #111;
+  }
+
+  .mobile-mv-player {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .mobile-mv-danmaku {
+    position: absolute;
+    z-index: 3;
+    top: 7%;
+    right: 0;
+    bottom: 16%;
+    left: 0;
+    overflow: hidden;
+    border-radius: 16px;
+    pointer-events: none;
+  }
+
+  .mobile-mv-danmaku .mv-danmaku-item {
+    padding: 5px 9px;
+    border-width: 1.5px;
+    font-size: 9px;
+  }
+
+  .mobile-mv-controls {
+    position: relative;
+    z-index: 5;
+    display: grid;
+    gap: 8px;
+    width: calc(100% - 18px);
+    margin: -15px auto 0;
+    padding: 10px;
+    border: 1.5px solid var(--ink);
+    border-radius: 15px;
+    background: rgba(247, 255, 252, .95);
+    box-shadow: 4px 5px 0 rgba(21, 21, 31, .12);
+    backdrop-filter: blur(12px);
+  }
+
+  .mobile-mv-progress {
+    --mv-progress: 0%;
+    width: 100%;
+    height: 22px;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  .mobile-mv-progress::-webkit-slider-runnable-track {
+    height: 8px;
+    border: 1px solid rgba(21, 21, 31, .5);
+    border-radius: 999px;
+    background:
+      linear-gradient(90deg, var(--ink) 0 var(--mv-progress), rgba(21, 21, 31, .17) var(--mv-progress) 100%);
+  }
+
+  .mobile-mv-progress::-webkit-slider-thumb {
+    width: 26px;
+    height: 15px;
+    margin-top: -4.5px;
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    background: white;
+    box-shadow: 2px 2px 0 rgba(21, 21, 31, .15);
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  .mobile-mv-progress::-moz-range-track {
+    height: 8px;
+    border: 1px solid rgba(21, 21, 31, .5);
+    border-radius: 999px;
+    background: rgba(21, 21, 31, .17);
+  }
+
+  .mobile-mv-progress::-moz-range-progress {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--ink);
+  }
+
+  .mobile-mv-progress::-moz-range-thumb {
+    width: 26px;
+    height: 15px;
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    background: white;
+  }
+
+  .mobile-mv-meta {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .mobile-mv-meta span {
+    color: #067da8;
+    font-size: 8px;
+    letter-spacing: .04em;
+  }
+
+  .mobile-mv-meta button,
+  .mobile-mv-danmaku-form button {
+    min-height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--ink);
+    border-radius: 999px;
+    background: white;
+    color: var(--ink);
+    font-family: var(--display);
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: .04em;
+  }
+
+  .mobile-mv-meta button[aria-pressed="true"] {
+    background: var(--lime);
+  }
+
+  .mobile-mv-danmaku-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+
+  .mobile-mv-danmaku-form input {
+    min-width: 0;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid rgba(21, 21, 31, .45);
+    border-radius: 999px;
+    background: white;
+    color: var(--ink);
+    font-size: 9px;
+  }
+
+  .mobile-mv-danmaku-form input::placeholder {
+    color: rgba(21, 21, 31, .55) !important;
+  }
+
+  .mobile-mv-danmaku-form button {
+    background: var(--pink);
   }
 
   .mobile-profile-grid {

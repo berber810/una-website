@@ -96,6 +96,29 @@
         <video class="mv-video" id="mvVideo" playsinline preload="metadata" poster="assets/screens/mv.jpg">
           <source src="assets/una-no-limit.mp4" type="video/mp4">
         </video>
+        <div class="mv-danmaku-layer" id="mvDanmakuLayer" aria-hidden="true"></div>
+        <div class="mv-player-controls" id="mvPlayerControls">
+          <input
+            class="mv-progress"
+            id="mvProgress"
+            type="range"
+            min="0"
+            max="0"
+            value="0"
+            step="0.01"
+            aria-label="MV playback progress"
+          >
+          <div class="mv-control-row">
+            <button class="mv-control-button mv-play-toggle" id="mvPlayToggle" type="button" aria-label="Pause music video">PAUSE</button>
+            <span class="mv-time" id="mvTime">00:00 / 00:00</span>
+            <button class="mv-control-button mv-danmaku-toggle" id="mvDanmakuToggle" type="button" aria-pressed="true">DANMAKU ON</button>
+            <form class="mv-danmaku-form" id="mvDanmakuForm">
+              <label class="sr-only" for="mvDanmakuInput">Send a danmaku message</label>
+              <input id="mvDanmakuInput" type="text" maxlength="60" autocomplete="off" placeholder="SEND A COMMENT...">
+              <button type="submit">SEND</button>
+            </form>
+          </div>
+        </div>
         <aside class="mv-live-label" id="mvLiveLabel" hidden>
           <span>NOW PLAYING</span>
           <strong id="mvLiveTitle">“NO LIMIT” MUSIC VIDEO</strong>
