@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-label="UNA">
+  <defs>
+    <linearGradient id="bubble" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#f9ffff"/>
+      <stop offset=".38" stop-color="#dffbff"/>
+      <stop offset=".7" stop-color="#8fdcf7"/>
+      <stop offset="1" stop-color="#5faee8"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="4" dy="13" stdDeviation="4" flood-color="#21588f" flood-opacity=".26"/>
+    </filter>
+  </defs>
+  <g filter="url(#glow)" stroke="#4d96c7" stroke-width="6" stroke-linejoin="round">
+    <path d="M42 51c31-19 98-19 127 3 20 46 26 107 18 183-6 52 21 42 47 43 29 1 46 6 38-44-3-63 2-127 22-183 22-24 93-24 123-1-20 67-26 157-31 213-10 59-65 81-155 78-86-2-128-28-138-89-7-68-15-136-51-203z" fill="url(#bubble)"/>
+    <path d="M306 54c29-23 106-23 128 2 7 66 6 126-5 176-18 57 76 60 80-4-4-62 0-122 27-174 25-25 95-21 120 3-25 70-38 146-42 211-4 61-45 94-132 92-93-2-137-34-135-99 5-69-6-137-41-207z" fill="url(#bubble)"/>
+    <path d="M560 52c30-18 78-11 101 13-4 47-12 97-25 139-19 52-99 59-131 13-17-26-2-53 16-57 24-5 39 22 52 10 9-16 14-47-13-118z" fill="url(#bubble)"/>
+  </g>
+  <g fill="#fff" opacity=".65" stroke="none">
+    <ellipse cx="113" cy="96" rx="21" ry="25" transform="rotate(19 113 96)"/>
+    <ellipse cx="389" cy="91" rx="18" ry="27" transform="rotate(17 389 91)"/>
+    <ellipse cx="633" cy="97" rx="13" ry="22" transform="rotate(17 633 97)"/>
+  </g>
+</svg>

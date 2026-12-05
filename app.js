@@ -1,0 +1,1997 @@
+(() => {
+  "use strict";
+
+  const $ = (selector, scope = document) => scope.querySelector(selector);
+  const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
+
+  const SCREENS = {
+    home: { title: "HOME", image: "assets/screens/home-hq.jpg", closeable: false },
+    intro: { title: "INTRODUCTION", image: "assets/screens/intro.jpg", closeable: true },
+    mv: { title: "\"NO LIMIT\" MV", image: "assets/screens/mv.jpg", closeable: true },
+    news: { title: "NEWS PAGE", image: "assets/screens/news.jpg", closeable: true },
+    community: { title: "COMMUNITY", image: "assets/screens/community.png", closeable: true },
+    shop: { title: "SHOP PAGE", image: "assets/screens/shop.jpg", closeable: true },
+    settings: { title: "SETTING", image: "assets/screens/settings.png", closeable: true },
+    chat: { title: "CHAT ROOM", image: "assets/screens/chat.png", closeable: true },
+    auth: { title: "SIGN IN", image: "assets/screens/signin.png", closeable: true },
+    profile: { title: "PROFILE", image: "assets/screens/settings.png", closeable: true }
+  };
+
+  const STORAGE_KEY = "una-exact-design-state-v1";
+  const NEWS_ITEMS = {
+    concert: {
+      title: "VIRTUAL CONCERT | COMING DECEMBER 25",
+      date: "15/12/2026",
+      image: "assets/una-concert.jpg",
+      body: "Join Una in this immersive virtual concert. Featuring diverse performances across sweet, sharp and minimalist styles, with constantly changing stage visuals. A brand-new audio-visual experience premieres on December 25.",
+      reservable: true
+    },
+    single: {
+      title: "UNA'S LATEST SINGLE · COMING SOON",
+      date: "14/12/2026",
+      image: "assets/una-shop-collage.jpg",
+      detailImage: "assets/una-shop-collage.jpg",
+      body: "Una's latest single, No Limit, is on its way. Stay tuned for the release, visual campaign and first-listen details.",
+      reservable: false
+    },
+    practice: {
+      title: "THE DANCE PRACTICE OF \"U AND I\"",
+      date: "13/12/2026",
+      image: "assets/una-home-character.png",
+      detailImage: "assets/news-history-practice.png",
+      body: "Tired of stage performances? Come check out Una's practice version. It carries that same fresh, uplifting vibe.",
+      reservable: false
+    },
+    christmas: {
+      title: "CHRISTMAS IS COMING",
+      date: "12/12/2026",
+      image: "assets/una-intro-look.jpg",
+      detailImage: "assets/news-history-christmas.png",
+      body: "Christmas is almost here. What new content has Una prepared for us? A small winter surprise is waiting.",
+      reservable: false
+    }
+  };
+  const OUTFITS = [
+    {
+      name: "STREET / LOOK 01",
+      shortName: "STREET",
+      portrait: "assets/una-intro-portrait.jpg",
+      full: "assets/una-home-character.png",
+      shift: 0
+    },
+    {
+      name: "STAGE / LOOK 02",
+      shortName: "STAGE",
+      portrait: "assets/una-auth-character.jpg",
+      full: "assets/una-home-character.png",
+      shift: 14
+    },
+    {
+      name: "SOFT / LOOK 03",
+      shortName: "SOFT",
+      portrait: "assets/una-portrait.jpg",
+      full: "assets/una-portrait.png",
+      shift: -12
+    }
+  ];
+  const DEFAULT_COMMENTS = {
+    m3lody: [
+      { author: "HIKARI", text: "The bass line is still stuck in my head." },
+      { author: "LO-FI", text: "That stage lighting was unreal." }
+    ],
+    "una-fan01": [
+      { author: "M3LODY", text: "This fan art captures UNA so well!" }
+    ]
+  };
+  const CHARACTER_ACTIONS = [
+    { name: "wave", frames: 34, file: "assets/una/una-wave-sheet.webp" },
+    { name: "shy", frames: 40, file: "assets/una/una-shy-sheet.webp" }
+  ];
+  const CHARACTER_FPS = 12;
+  const CHARACTER_COLUMNS = 6;
+  const CHARACTER_CELL_WIDTH = 320;
+  const CHARACTER_CELL_HEIGHT = 504;
+  const defaultState = {
+    openTabs: [],
+    activeTab: "home",
+    session: null,
+    language: "en",
+    volume: 58,
+    theme: "sky",
+    selectedShopCategory: "physical",
+    selectedNewsItem: "concert",
+    selectedOutfit: 1,
+    outfitChanged: false,
+    reservationCount: 485760,
+    reserved: false,
+    likes: [],
+    bookmarks: [],
+    commentsByPost: DEFAULT_COMMENTS,
+    purchases: [],
+    posts: [],
+    chatHistory: [],
+    chatByAccount: {},
+    memoryByAccount: {},
+    selectedMedia: "UNA — “NO LIMIT”",
+    selectedMediaTitle: "“NO LIMIT” MUSIC VIDEO",
+    communitySideTab: "friends",
+    directChats: {},
+    activePrivateChat: null,
+    mobileMenuOpen: false,
+    bgmEnabled: false,
+    hasSeenCharacterGreeting: false,
+    lastReturnRoute: "home"
+  };
+
+  function readState() {
+    try {
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (!stored || typeof stored !== "object") return { ...defaultState };
+      const openTabs = Array.isArray(stored.openTabs)
+        ? [...new Set(stored.openTabs.filter((route) => SCREENS[route]?.closeable))]
+        : [];
+      return {
+        ...defaultState,
+        ...stored,
+        commentsByPost: {
+          ...DEFAULT_COMMENTS,
+          ...(stored.commentsByPost && typeof stored.commentsByPost === "object" ? stored.commentsByPost : {})
+        },
+        chatByAccount: stored.chatByAccount && typeof stored.chatByAccount === "object" ? stored.chatByAccount : {},
+        memoryByAccount: stored.memoryByAccount && typeof stored.memoryByAccount === "object" ? stored.memoryByAccount : {},
+        directChats: stored.directChats && typeof stored.directChats === "object" ? stored.directChats : {},
+        mobileMenuOpen: false,
+        openTabs,
+        activeTab: SCREENS[stored.activeTab] ? stored.activeTab : "home"
+      };
+    } catch {
+      return { ...defaultState };
+    }
+  }
+
+  const state = readState();
+  let pendingAction = null;
+  let dialogAction = null;
+  let toastTimer = null;
+  let codeTimer = null;
+  let mobileToastTimer = null;
+  let characterFrame = null;
+  let characterPlaying = false;
+  let ambientGestureUsed = false;
+  let previousActiveBeforeAuth = state.activeTab;
+  let codeVerified = false;
+  let oneTimeCode = "";
+  let authMode = "signin";
+  let chatReplyTimer = null;
+  let mvBgmWasEnabled = false;
+  const characterImages = new Map();
+
+  function saveState() {
+    try {
+      const persistable = { ...state, mobileMenuOpen: false };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(persistable));
+    } catch {
+      // The interface remains usable when local storage is unavailable.
+    }
+  }
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (character) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    })[character]);
+  }
+
+  function isMobileLayout() {
+    return window.matchMedia("(max-width: 800px), (max-aspect-ratio: 1/1)").matches;
+  }
+
+  function accountKey() {
+    return state.session?.username?.toLowerCase() || "guest";
+  }
+
+  function getChatHistory() {
+    if (!isLoggedIn()) return [];
+    const key = accountKey();
+    if (!Array.isArray(state.chatByAccount[key])) {
+      state.chatByAccount[key] = state.chatHistory.length ? [...state.chatHistory] : [];
+      state.chatHistory = [];
+      saveState();
+    }
+    return state.chatByAccount[key];
+  }
+
+  function getMemory() {
+    if (!isLoggedIn()) return {};
+    const key = accountKey();
+    if (!state.memoryByAccount[key] || typeof state.memoryByAccount[key] !== "object") {
+      state.memoryByAccount[key] = {
+        nickname: state.session.username,
+        likedSongs: [],
+        favColors: [],
+        favFoods: [],
+        hobbies: [],
+        comfortTopics: [],
+        boundaries: [],
+        recentTopics: [],
+        lastInteractionAt: null
+      };
+    }
+    return state.memoryByAccount[key];
+  }
+
+  function toast(message) {
+    const element = $("#toast");
+    element.textContent = message;
+    element.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => element.classList.remove("show"), 3000);
+    let mobileElement = $("#mobileToast");
+    if (!mobileElement) {
+      mobileElement = document.createElement("div");
+      mobileElement.className = "mobile-toast";
+      mobileElement.id = "mobileToast";
+      mobileElement.setAttribute("role", "status");
+      mobileElement.setAttribute("aria-live", "polite");
+      $("#mobileApp")?.append(mobileElement);
+    }
+    mobileElement.textContent = message;
+    mobileElement.classList.add("show");
+    clearTimeout(mobileToastTimer);
+    mobileToastTimer = setTimeout(() => mobileElement.classList.remove("show"), 3000);
+  }
+
+  function showDialog({ kicker = "UNA WORLD", title, body, confirm = "CONFIRM", action = null }) {
+    $("#dialogKicker").textContent = kicker;
+    $("#dialogTitle").textContent = title;
+    $("#dialogBody").textContent = body || "";
+    $("#dialogConfirm").textContent = confirm;
+    dialogAction = action;
+    const dialog = $("#designDialog");
+    if (!dialog.open) dialog.showModal();
+    $("#dialogConfirm").focus();
+  }
+
+  function closeDialog() {
+    const dialog = $("#designDialog");
+    if (dialog.open) dialog.close();
+  }
+
+  function isLoggedIn() {
+    return Boolean(state.session?.username);
+  }
+
+  function updateScreenshot(route) {
+    const screen = SCREENS[route] || SCREENS.home;
+    const image = $("#flatArt");
+    image.src = screen.image;
+    image.alt = `UNA ${screen.title.toLowerCase()} page`;
+    $$(".page-layer").forEach((layer) => {
+      layer.classList.toggle("active", layer.dataset.layer === route);
+    });
+    $$(".nav-hotspot").forEach((button) => {
+      const target = button.dataset.open || "";
+      button.classList.toggle("is-active", target === route);
+    });
+    $("#heartButton").classList.toggle("is-active", route === "settings" && isLoggedIn());
+    document.title = `UNA WORLD — ${screen.title.replaceAll('"', "")}`;
+    document.body.dataset.route = route;
+  }
+
+  function renderTabs() {
+    const strip = $("#tabStrip");
+    strip.replaceChildren();
+    state.openTabs.forEach((route) => {
+      const screen = SCREENS[route];
+      if (!screen?.closeable) return;
+      const shell = document.createElement("div");
+      shell.className = `page-tab${route === state.activeTab ? " is-active" : ""}`;
+      shell.dataset.route = route;
+      shell.setAttribute("role", "tab");
+      shell.setAttribute("aria-selected", String(route === state.activeTab));
+
+      const select = document.createElement("button");
+      select.type = "button";
+      select.className = "tab-select";
+      select.textContent = screen.title;
+      select.setAttribute("aria-label", `Open ${screen.title}`);
+      select.setAttribute("aria-selected", String(route === state.activeTab));
+      select.addEventListener("click", () => activateScreen(route));
+
+      const close = document.createElement("button");
+      close.type = "button";
+      close.className = "tab-close";
+      close.textContent = "×";
+      close.setAttribute("aria-label", `Close ${screen.title}`);
+      close.addEventListener("click", (event) => {
+        event.stopPropagation();
+        closeTab(route);
+      });
+
+      shell.append(select, close);
+      strip.append(shell);
+    });
+    requestAnimationFrame(() => {
+      strip.querySelector(".page-tab.is-active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+  }
+
+  function activateScreen(route, { addTab = true, updateHistory = true } = {}) {
+    if (!SCREENS[route]) route = "home";
+    const previousRoute = state.activeTab;
+    if (route !== "home" && addTab && !state.openTabs.includes(route)) {
+      state.openTabs.push(route);
+    }
+    state.activeTab = route;
+    if (route !== "home") state.lastReturnRoute = route;
+    updateScreenshot(route);
+    renderTabs();
+    updateAuthView();
+    saveState();
+    if (updateHistory && location.hash !== `#${route}`) {
+      history.pushState({ route }, "", `#${route}`);
+    }
+    const audio = $("#bgmAudio");
+    if (route === "mv" && previousRoute !== "mv") {
+      mvBgmWasEnabled = state.bgmEnabled && !audio.paused;
+      audio.pause();
+      $("#musicIndicator").hidden = true;
+    }
+    if (previousRoute === "mv" && route !== "mv") {
+      resetMvCover();
+      if (state.bgmEnabled && (mvBgmWasEnabled || !audio.paused)) {
+        audio.volume = state.volume / 100;
+        audio.play().catch(() => {});
+      }
+      mvBgmWasEnabled = false;
+      $("#musicIndicator").hidden = !state.bgmEnabled;
+    }
+    renderMobilePage();
+  }
+
+  function closeTab(route) {
+    if (route === "home" || !state.openTabs.includes(route)) return;
+    const index = state.openTabs.indexOf(route);
+    state.openTabs.splice(index, 1);
+    if (state.activeTab === route) {
+      const next = state.openTabs[index] || state.openTabs[index - 1] || "home";
+      activateScreen(next, { addTab: false });
+    } else {
+      renderTabs();
+      saveState();
+    }
+  }
+
+  function openAccount() {
+    if (isLoggedIn()) {
+      openProfile();
+      return;
+    }
+    openScreen("auth");
+  }
+
+  function openProfile() {
+    if (!isLoggedIn()) {
+      requestLogin({ type: "profile" });
+      return;
+    }
+    renderProfilePage();
+    openScreen("profile");
+  }
+
+  function openScreen(route, options = {}) {
+    if (route === "auth" && state.activeTab !== "auth") previousActiveBeforeAuth = state.activeTab;
+    activateScreen(route, options);
+  }
+
+  function continuePendingAfterLogin() {
+    if (!pendingAction) return;
+    const action = pendingAction;
+    pendingAction = null;
+    if (action.type === "reserve") reserveConcert();
+    if (action.type === "buy") buyProduct(action.name, action.price);
+    if (action.type === "like") toggleLike(action.button);
+    if (action.type === "bookmark") toggleBookmark(action.button);
+    if (action.type === "post") {
+      state.posts.unshift({ text: action.text, createdAt: new Date().toISOString() });
+      saveState();
+      toast("POST published to the fan space.");
+    }
+    if (action.type === "comment") showComments(action.postId);
+    if (action.type === "profile") openProfile();
+    if (action.type === "chat") {
+      openScreen("chat");
+      if (action.text) setTimeout(() => sendChatMessage(action.text), 80);
+    }
+    if (action.type === "privateChat") showPrivateChat(action.name);
+  }
+
+  function requestLogin(action = null) {
+    pendingAction = action;
+    openScreen("auth");
+    toast("Please sign in to continue.");
+  }
+
+  function updateFanCount() {
+    const fanCount = $("#fanCount");
+    fanCount.textContent = `${state.reservationCount.toLocaleString("en-US")}/500000`;
+    fanCount.classList.toggle("is-updated", state.reserved);
+    $("#reservationButton").setAttribute("aria-label", state.reserved ? "Reservation confirmed" : "Reservation");
+  }
+
+  function renderProfilePage() {
+    if (!isLoggedIn()) return;
+    $("#profilePageName").textContent = state.session.username;
+    $("#profilePageEmail").textContent = state.session.email || "EMAIL NOT SHARED";
+    const memory = getMemory();
+    const bookmarkedPosts = state.bookmarks.map((id) => id === "m3lody" ? "M3LODY — No Limit fan post" : "UNA_FAN01 — una fan art");
+    const purchases = state.purchases.map((purchase) => `${purchase.name} · ${purchase.price}$`);
+    const posts = state.posts.map((post) => post.text);
+    const favorites = [
+      ...(memory.likedSongs || []).map((item) => `Song: ${item}`),
+      ...(memory.favColors || []).map((item) => `Color: ${item}`),
+      ...(memory.hobbies || []).map((item) => `Hobby: ${item}`)
+    ];
+    const block = (title, items, emptyText) => `
+      <section class="profile-block">
+        <h3>${escapeHtml(title)}</h3>
+        ${items.length
+          ? `<ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+          : `<p class="profile-empty">${escapeHtml(emptyText)}</p>`}
+      </section>`;
+    $("#profilePageGrid").innerHTML = [
+      block("RESERVATION", state.reserved ? ["VIRTUAL CONCERT — 12.25"] : [], "No active reservation"),
+      block("DEMO ORDERS", purchases, "No purchases yet"),
+      block("BOOKMARKED POSTS", bookmarkedPosts, "No bookmarks yet"),
+      block("YOUR POSTS", posts, "No posts yet"),
+      block("UNA'S MEMORY", favorites, "Nothing saved for this account yet")
+    ].join("");
+  }
+
+  function reserveConcert() {
+    if (!isLoggedIn()) {
+      requestLogin({ type: "reserve" });
+      return;
+    }
+    if (state.reserved) {
+      showDialog({
+        kicker: "RESERVATION",
+        title: "Already on the list.",
+        body: "This account has already reserved a place for VIRTUAL CONCERT | COMING DECEMBER 25."
+      });
+      return;
+    }
+    if (state.reservationCount >= 500000) {
+      showDialog({ kicker: "HOUSE FULL", title: "500,000 placed.", body: "The current reservation cap has been reached." });
+      return;
+    }
+    state.reservationCount += 1;
+    state.reserved = true;
+    saveState();
+    updateFanCount();
+    showDialog({
+      kicker: "RESERVATION CONFIRMED",
+      title: "See you on December 25.",
+      body: "Your place has been added once to this account. The count remains capped at 500,000.",
+      confirm: "BACK TO NEWS",
+      action: () => openScreen("news")
+    });
+  }
+
+  function toggleLike(button) {
+    if (!isLoggedIn()) {
+      requestLogin({ type: "like", button });
+      return;
+    }
+    const wasLiked = button.getAttribute("aria-pressed") === "true";
+    button.setAttribute("aria-pressed", String(!wasLiked));
+    const id = button.dataset.postId
+      || (button.classList.contains("community-like-one") ? "m3lody" : "una-fan01");
+    state.likes = wasLiked ? state.likes.filter((item) => item !== id) : [...new Set([...state.likes, id])];
+    saveState();
+    toast(wasLiked ? "Like removed." : "Post liked.");
+    renderMobilePage();
+  }
+
+  function toggleBookmark(button) {
+    if (!isLoggedIn()) {
+      requestLogin({ type: "bookmark", button });
+      return;
+    }
+    const wasSaved = button.getAttribute("aria-pressed") === "true";
+    button.setAttribute("aria-pressed", String(!wasSaved));
+    const id = button.dataset.postId
+      || (button.classList.contains("community-save-one") ? "m3lody" : "una-fan01");
+    state.bookmarks = wasSaved ? state.bookmarks.filter((item) => item !== id) : [...new Set([...state.bookmarks, id])];
+    saveState();
+    toast(wasSaved ? "Removed from bookmarks." : "Saved to your profile.");
+    if (state.activeTab === "profile") renderProfilePage();
+    renderMobilePage();
+  }
+
+  function showComments(postId) {
+    if (!isLoggedIn()) {
+      requestLogin({ type: "comment", postId });
+      return;
+    }
+    const postName = postId === "m3lody" ? "M3LODY" : "UNA_FAN01";
+    showDialog({
+      kicker: "COMMUNITY COMMENTS",
+      title: postName,
+      body: "",
+      confirm: "POST COMMENT",
+      action: () => {
+        const input = $("#dialogCommentInput");
+        const text = input?.value.trim();
+        if (!text) {
+          toast("Write a comment before posting.");
+          input?.focus();
+          return;
+        }
+        if (!Array.isArray(state.commentsByPost[postId])) state.commentsByPost[postId] = [];
+        state.commentsByPost[postId].push({
+          author: state.session.username,
+          text,
+          createdAt: new Date().toISOString()
+        });
+        saveState();
+        toast("Comment posted.");
+        renderMobilePage();
+      }
+    });
+    const body = $("#dialogBody");
+    const comments = Array.isArray(state.commentsByPost[postId]) ? state.commentsByPost[postId] : [];
+    body.replaceChildren();
+    const list = document.createElement("div");
+    list.className = "dialog-comments";
+    if (!comments.length) {
+      const empty = document.createElement("p");
+      empty.className = "profile-empty";
+      empty.textContent = "No comments yet. Start the conversation.";
+      list.append(empty);
+    } else {
+      comments.forEach((comment) => {
+        const item = document.createElement("div");
+        item.className = "dialog-comment";
+        const author = document.createElement("strong");
+        author.textContent = comment.author;
+        const text = document.createElement("p");
+        text.textContent = comment.text;
+        item.append(author, text);
+        list.append(item);
+      });
+    }
+    const input = document.createElement("input");
+    input.className = "dialog-comment-input";
+    input.id = "dialogCommentInput";
+    input.maxLength = 180;
+    input.placeholder = "ADD A COMMENT...";
+    input.setAttribute("aria-label", "Comment text");
+    body.append(list, input);
+    input.focus();
+  }
+
+  function showMediaPreview(source) {
+    showDialog({
+      kicker: "FAN SPACE MEDIA",
+      title: "Post preview",
+      body: "",
+      confirm: "CLOSE",
+      action: () => {}
+    });
+    const image = document.createElement("img");
+    image.src = source;
+    image.alt = "Expanded community post media";
+    $("#dialogBody").replaceChildren(image);
+  }
+
+  function setCommunitySideTab(tab) {
+    state.communitySideTab = tab === "chat" ? "chat" : "friends";
+    saveState();
+    const isChat = state.communitySideTab === "chat";
+    $(".community-friends-tab")?.classList.toggle("is-selected", !isChat);
+    $(".community-chat-tab")?.classList.toggle("is-selected", isChat);
+    const panel = $("#communityChatPanel");
+    if (panel) {
+      panel.hidden = !isChat;
+      if (isChat) {
+        const list = $("#communityChatList");
+        list.replaceChildren();
+        ["UNA_FAN01", "HIKARI", "LO-FI"].forEach((name, index) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.dataset.privateChat = name;
+          button.innerHTML = `<span>${escapeHtml(name)}</span><span>${index < 2 ? "ONLINE" : "OFFLINE"}</span>`;
+          list.append(button);
+        });
+      }
+    }
+    renderMobilePage();
+  }
+
+  function buyProduct(name, price) {
+    if (!isLoggedIn()) {
+      requestLogin({ type: "buy", name, price });
+      return;
+    }
+    showDialog({
+      kicker: "ORDER CONFIRMATION",
+      title: name,
+      body: `${price}$ · This is a local prototype confirmation. No real payment will be charged.`,
+      confirm: `BUY ${price}$`,
+      action: () => {
+        state.purchases.push({ name, price, createdAt: new Date().toISOString() });
+        saveState();
+        if (state.activeTab === "profile") renderProfilePage();
+        renderMobilePage();
+        toast(`${name} added to your demo orders.`);
+      }
+    });
+  }
+
+  function showPrivateChat(name) {
+    if (!isLoggedIn()) {
+      requestLogin({ type: "privateChat", name });
+      return;
+    }
+    if (isMobileLayout()) {
+      state.activePrivateChat = name === "NEW" ? null : name;
+      saveState();
+      openScreen("chat");
+      renderMobilePage();
+      return;
+    }
+    showDialog({
+      kicker: "NEW CHAT",
+      title: name === "NEW" ? "Choose a friend" : `Chat with ${name}`,
+      body: name === "NEW"
+        ? "Your saved friends are UNA_FAN01, HIKARI, and LO-FI."
+        : `Open the CHAT ROOM to continue the conversation with ${name}.`,
+      confirm: "OPEN CHAT",
+      action: () => openScreen("chat")
+    });
+  }
+
+  function toggleMusic() {
+    ambientGestureUsed = true;
+    state.bgmEnabled = !state.bgmEnabled;
+    $("#musicIndicator").hidden = !state.bgmEnabled;
+    const audio = $("#bgmAudio");
+    if (state.bgmEnabled) {
+      audio.volume = state.volume / 100;
+      const attempt = audio.play();
+      if (attempt) {
+        attempt
+          .then(() => toast("UNA BGM playing."))
+          .catch(() => toast("Music is enabled. Add assets/audio/bgm-una.mp3 to hear the supplied BGM."));
+      }
+    } else {
+      audio.pause();
+      toast("BGM paused.");
+    }
+    updateMobileChrome();
+    saveState();
+    renderMobilePage();
+  }
+
+  function resumeSavedMusicOnGesture(event) {
+    if (ambientGestureUsed) return;
+    if (event.target.closest('[data-action="music"]')) return;
+    ambientGestureUsed = true;
+    if (!state.bgmEnabled) return;
+    const audio = $("#bgmAudio");
+    if (audio.paused) {
+      audio.volume = state.volume / 100;
+      audio.play().catch(() => {
+        $("#musicIndicator").hidden = true;
+      });
+    }
+  }
+
+  function startVideo() {
+    const video = $("#mvVideo");
+    video.classList.add("is-playing");
+    $("#mvPlay").classList.add("is-playing");
+    $("#mvCloseVideo").classList.add("is-playing");
+    $("#musicIndicator").hidden = true;
+    $("#bgmAudio").pause();
+    $("#bgmAudio").muted = true;
+    const attempt = video.play();
+    if (attempt) {
+      attempt.catch(() => {
+        toast("The MV could not start. Check assets/una-no-limit.mp4.");
+        resetMvCover();
+      });
+    }
+  }
+
+  function resetMvCover() {
+    const video = $("#mvVideo");
+    if (!video) return;
+    video.pause();
+    video.classList.remove("is-playing");
+    $("#mvPlay").classList.remove("is-playing");
+    $("#mvCloseVideo").classList.remove("is-playing");
+    $("#musicIndicator").hidden = !state.bgmEnabled;
+    $("#bgmAudio").muted = false;
+    $("#bgmAudio").volume = state.volume / 100;
+  }
+
+  function setAuthMode(mode) {
+    authMode = mode === "signup" ? "signup" : "signin";
+    $$("[data-auth-tab]").forEach((button) => {
+      const active = button.dataset.authTab === authMode;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-selected", String(active));
+    });
+    $("#authCodeField").classList.toggle("is-signin", authMode === "signin");
+    $("#authSubmitLabel").textContent = authMode === "signup" ? "SIGN UP" : "SIGN IN";
+    $("#authSubmit").setAttribute("aria-label", authMode === "signup" ? "Sign up" : "Sign in");
+    $("#authError").textContent = "";
+    codeVerified = false;
+  }
+
+  function updateAuthView() {
+    const signedIn = isLoggedIn();
+    $("#authForm").hidden = signedIn;
+    $("#signedInCard").hidden = !signedIn;
+    if (signedIn) {
+      $("#signedInName").textContent = state.session.username;
+    }
+    updateMobileChrome();
+  }
+
+  function showAuthError(message) {
+    $("#authError").textContent = message;
+    toast(message);
+  }
+
+  function validateAuth() {
+    const username = $("#authUser").value.trim();
+    const email = $("#authEmail").value.trim();
+    const code = $("#authCode").value.trim();
+    if (!username) {
+      $("#authUser").focus();
+      showAuthError("USERNAME IS REQUIRED.");
+      return false;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      $("#authEmail").focus();
+      showAuthError("ENTER A VALID EMAIL.");
+      return false;
+    }
+    if (!codeVerified || code !== oneTimeCode) {
+      $("#authCode").focus();
+      showAuthError("REQUEST A CODE, THEN ENTER THE 6 DIGITS YOU RECEIVED.");
+      return false;
+    }
+    return { username, email, code };
+  }
+
+  function completeAuth(values) {
+    state.session = {
+      username: values.username.toUpperCase(),
+      email: values.email,
+      signedInAt: new Date().toISOString()
+    };
+    getMemory();
+    getChatHistory();
+    saveState();
+    updateAuthView();
+    toast(`Signed in as ${state.session.username}.`);
+    const desiredRoute = previousActiveBeforeAuth && previousActiveBeforeAuth !== "auth"
+      ? previousActiveBeforeAuth
+      : state.lastReturnRoute || "home";
+    activateScreen(desiredRoute, { addTab: desiredRoute !== "home" });
+    setTimeout(continuePendingAfterLogin, 180);
+  }
+
+  function currentOutfit() {
+    return OUTFITS[Math.max(0, Math.min(OUTFITS.length - 1, state.selectedOutfit - 1))];
+  }
+
+  function updateOutfitView() {
+    const outfit = currentOutfit();
+    const portrait = $("#introLivePortrait");
+    const full = $("#introLiveFull");
+    if (!portrait || !full) return;
+    const visible = Boolean(state.outfitChanged);
+    portrait.hidden = !visible;
+    full.hidden = !visible;
+    if (!visible) return;
+    $("#introLivePortraitImage").src = outfit.portrait;
+    $("#introLivePortraitImage").alt = `UNA ${outfit.shortName} portrait`;
+    $("#introLivePortraitLabel").textContent = `LOOK 0${state.selectedOutfit}`;
+    $("#introLiveFullImage").src = outfit.full;
+    $("#introLiveFullImage").alt = `UNA ${outfit.shortName} full-body look`;
+    $("#introLiveFullLabel").textContent = outfit.name;
+    full.style.setProperty("--look-shift", outfit.shift);
+  }
+
+  function updateNewsView() {
+    const item = NEWS_ITEMS[state.selectedNewsItem] || NEWS_ITEMS.concert;
+    const detail = $("#newsLiveDetail");
+    if (!detail) return;
+    const showHistory = state.selectedNewsItem !== "concert";
+    detail.hidden = !showHistory;
+    if (!showHistory) return;
+    $("#newsLiveImage").src = item.detailImage || item.image;
+    $("#newsLiveImage").alt = item.title;
+    $("#newsLiveDate").textContent = item.date;
+    $("#newsLiveTitle").textContent = item.title;
+    $("#newsLiveBody").textContent = item.body;
+  }
+
+  function renderMobileTabs() {
+    const strip = $("#mobileTabStrip");
+    if (!strip) return;
+    const tabs = state.openTabs.filter((route) => SCREENS[route]?.closeable);
+    strip.replaceChildren();
+    tabs.forEach((route) => {
+      const tab = document.createElement("div");
+      tab.className = `mobile-tab${route === state.activeTab ? " is-active" : ""}`;
+      const select = document.createElement("button");
+      select.type = "button";
+      select.className = "mobile-tab-close";
+      select.textContent = SCREENS[route].title;
+      select.style.width = "auto";
+      select.style.border = "0";
+      select.style.background = "transparent";
+      select.style.fontFamily = "var(--display)";
+      select.style.fontWeight = "800";
+      select.dataset.mobileTab = route;
+      select.setAttribute("aria-label", `Open ${SCREENS[route].title}`);
+      const close = document.createElement("button");
+      close.type = "button";
+      close.className = "mobile-tab-close";
+      close.textContent = "×";
+      close.dataset.mobileTabClose = route;
+      close.setAttribute("aria-label", `Close ${SCREENS[route].title}`);
+      tab.append(select, close);
+      strip.append(tab);
+    });
+  }
+
+  function updateMobileChrome() {
+    if (!$("#mobileApp")) return;
+    const screen = SCREENS[state.activeTab] || SCREENS.home;
+    $("#mobilePageTitle").textContent = screen.title;
+    $("#mobileSectionLabel").textContent = state.activeTab === "home" ? "VIRTUAL IDOL" : "UNA WORLD";
+    $("#mobileMusicButton").textContent = state.bgmEnabled ? "BGM ON" : "BGM OFF";
+    $("#mobileMusicButton").setAttribute("aria-pressed", String(state.bgmEnabled));
+    $("#mobileAccountButton").textContent = isLoggedIn() ? state.session.username : "LOGIN";
+    $$("[data-mobile-nav]").forEach((button) => {
+      button.classList.toggle("is-active", button.dataset.mobileNav === state.activeTab);
+    });
+    renderMobileTabs();
+  }
+
+  function mobilePostCard(post) {
+    const liked = state.likes.includes(post.id);
+    const saved = state.bookmarks.includes(post.id);
+    const comments = state.commentsByPost[post.id]?.length || 0;
+    const image = post.image
+      ? `<img class="mobile-post-media" src="${escapeHtml(post.image)}" alt="${escapeHtml(post.imageAlt || "Community post media")}">`
+      : "";
+    const mediaButton = post.image
+      ? `<button type="button" data-media-preview="${escapeHtml(post.image)}">VIEW</button>`
+      : "";
+    return `
+      <article class="mobile-card mobile-post">
+        <header class="mobile-post-head">
+          <span class="mobile-avatar">${post.avatar
+            ? `<img src="${escapeHtml(post.avatar)}" alt="">`
+            : escapeHtml(post.name.slice(0, 1))}</span>
+          <div>
+            <strong>${escapeHtml(post.name)}</strong>
+            <small>${escapeHtml(post.time)}</small>
+          </div>
+        </header>
+        <p>${escapeHtml(post.text)}</p>
+        ${image}
+        <div class="mobile-post-actions">
+          <button type="button" data-like data-post-id="${escapeHtml(post.id)}" aria-pressed="${liked}">LIKE ${post.likeBase + (liked ? 1 : 0)}</button>
+          <button type="button" data-comment-post="${escapeHtml(post.id)}">COMMENT ${comments + 24}</button>
+          <button type="button" data-bookmark data-post-id="${escapeHtml(post.id)}" aria-pressed="${saved}">SAVE</button>
+          ${mediaButton}
+        </div>
+      </article>`;
+  }
+
+  function renderMobileHome() {
+    return `
+      <div class="mobile-page">
+        <article class="mobile-card mobile-hero">
+          <img class="mobile-hero-art" id="mobileHeroArt" src="assets/una-home-character.png" alt="UNA virtual idol">
+          <div class="mobile-hero-copy">
+            <span class="mobile-kicker">WELCOME TO WORLD</span>
+            <h1>UNA</h1>
+            <p>ONE VOICE.<br>NO LIMIT.</p>
+          </div>
+          <button class="mobile-hero-status" type="button" data-mobile-character>INTRODUCE UNA</button>
+        </article>
+        <div class="mobile-home-actions">
+          <button type="button" data-open="intro">INTRODUCTION</button>
+          <button type="button" data-action="music">${state.bgmEnabled ? "MUSIC ON" : "MUSIC"}</button>
+          <button type="button" data-open="chat">CHAT</button>
+        </div>
+        <section class="mobile-card">
+          <span class="mobile-kicker">UNA CHANNEL</span>
+          <h2>LATEST SIGNALS</h2>
+          <div class="mobile-link-list">
+            <button type="button" data-media="UNA — “NO LIMIT”">“NO LIMIT” MUSIC VIDEO <span>01</span></button>
+            <button type="button" data-media="U AND I">“U AND I” STAGE PRACTICE <span>02</span></button>
+            <button type="button" data-media="DISTANCE">DISTANCE | MUSIC SHOW BEHIND <span>03</span></button>
+            <button type="button" data-media="UNA DAY">UNA DAY | WELCOME TO WORLD <span>04</span></button>
+            <button type="button" data-media="REACTION">UNA — “NO LIMIT” REACTION <span>05</span></button>
+          </div>
+        </section>
+      </div>`;
+  }
+
+  function renderMobileIntro() {
+    const outfit = currentOutfit();
+    return `
+      <div class="mobile-page">
+        <article class="mobile-card">
+          <span class="mobile-kicker">WHO IS UNA?</span>
+          <h1>UNA</h1>
+          <p>Slow-to-warm, sharp, outspoken, stubborn, low-key curiosity.</p>
+          <div class="mobile-outfit-stage">
+            <img id="mobileOutfitImage" src="${escapeHtml(outfit.full)}" alt="UNA ${escapeHtml(outfit.shortName)} look">
+            <div>
+              <span class="mobile-kicker">CURRENT LOOK</span>
+              <h3>${escapeHtml(outfit.name)}</h3>
+              <div class="mobile-action-row">
+                <button type="button" data-outfit="previous">← PREV</button>
+                <button type="button" data-outfit="next">NEXT →</button>
+              </div>
+            </div>
+          </div>
+        </article>
+        <article class="mobile-card">
+          <span class="mobile-kicker">PROFILE CARD</span>
+          <h2>PURE DREAM POP</h2>
+          <p><strong>NAME</strong> Una<br><strong>SEX</strong> Gender-neutral<br><strong>IDENTITY</strong> Virtual idol<br><strong>MUSIC DIRECTION</strong> Dream pop with lo-fi electronics</p>
+        </article>
+        <article class="mobile-card">
+          <span class="mobile-kicker">THE NAME</span>
+          <h2>ONE, TOGETHER</h2>
+          <p>The name Una originates from Latin unus, signifying oneness and unity. To our creative collective and our audience, Una represents the one and only.</p>
+          <p>UNA has a Japanese-inspired youthful, fresh aesthetic. The style is versatile: edgy, sweet, or subdued.</p>
+        </article>
+      </div>`;
+  }
+
+  function renderMobileNews() {
+    const item = NEWS_ITEMS[state.selectedNewsItem] || NEWS_ITEMS.concert;
+    const history = Object.entries(NEWS_ITEMS).map(([id, entry]) => `
+      <button class="mobile-news-item${id === state.selectedNewsItem ? " is-selected" : ""}" type="button" data-news="${id}">
+        <span>
+          <strong>${escapeHtml(entry.title)}</strong>
+          <small>${escapeHtml(entry.body.slice(0, 92))}${entry.body.length > 92 ? "…" : ""}</small>
+        </span>
+        <img src="${escapeHtml(entry.image)}" alt="">
+      </button>`).join("");
+    return `
+      <div class="mobile-page">
+        <article class="mobile-card">
+          <span class="mobile-kicker">${item.reservable ? "FEATURED EVENT" : "HISTORY"} · ${escapeHtml(item.date)}</span>
+          <h2>${escapeHtml(item.title)}</h2>
+          <p>${escapeHtml(item.body)}</p>
+          ${item.reservable ? `
+            <div class="mobile-count">
+              <strong id="mobileFanCount">${state.reservationCount.toLocaleString("en-US")}/500000</strong>
+              <span>FANS RESERVED</span>
+            </div>
+            <button class="mobile-cta" type="button" data-reserve>${state.reserved ? "RESERVED ✓" : "RESERVATION"}</button>` : ""}
+        </article>
+        <section class="mobile-news-list" aria-label="News history">${history}</section>
+      </div>`;
+  }
+
+  function renderMobileCommunity() {
+    const posts = [
+      {
+        id: "m3lody",
+        name: "M3LODY",
+        time: "2H · ONLINE",
+        text: "Can't stop listening to No Limit! The beat is so good",
+        image: "assets/una-shop-collage.jpg",
+        imageAlt: "No Limit community collage",
+        likeBase: 128
+      },
+      {
+        id: "una-fan01",
+        name: "UNA_FAN01",
+        time: "2H · ONLINE",
+        text: "my una fan art!",
+        image: "assets/una-community-character.jpg",
+        imageAlt: "UNA fan art",
+        likeBase: 128
+      },
+      ...state.posts.map((post, index) => ({
+        id: `user-${index}`,
+        name: state.session?.username || "UNA_FAN01",
+        time: "JUST NOW",
+        text: post.text,
+        image: "",
+        likeBase: 0
+      }))
+    ];
+    const composer = isLoggedIn()
+      ? `<form class="mobile-card mobile-composer" id="mobilePostForm">
+          <label class="mobile-kicker" for="mobilePostInput">PUBLISH TO FAN SPACE</label>
+          <textarea id="mobilePostInput" maxlength="220" rows="3" placeholder="Share something with the community..."></textarea>
+          <button type="submit">POST</button>
+        </form>`
+      : `<article class="mobile-card">
+          <span class="mobile-kicker">JOIN FAN SPACE</span>
+          <h2>SAY HI TO UNA</h2>
+          <p>Sign in to post, comment, like and send a private message.</p>
+          <button class="mobile-cta" type="button" data-account>LOGIN / SIGN UP</button>
+        </article>`;
+    const friendsPanel = `
+      <section class="mobile-card">
+        <span class="mobile-kicker">FRIENDS ONLINE</span>
+        <h2>YOUR CIRCLE</h2>
+        <div class="mobile-link-list">
+          <button type="button" data-private-chat="UNA_FAN01">UNA_FAN01 <span>ONLINE</span></button>
+          <button type="button" data-private-chat="HIKARI">HIKARI <span>ONLINE</span></button>
+          <button type="button" data-private-chat="LO-FI">LO-FI <span>OFFLINE</span></button>
+          <button type="button" data-private-chat="NEW">+ NEW CHAT <span>FRIENDS</span></button>
+        </div>
+      </section>`;
+    return `
+      <div class="mobile-page">
+        <div class="mobile-action-row">
+          <button type="button" data-community-tab="friends" class="${state.communitySideTab === "friends" ? "is-active" : ""}">FRIENDS</button>
+          <button type="button" data-community-tab="chat" class="${state.communitySideTab === "chat" ? "is-active" : ""}">CHAT</button>
+        </div>
+        ${state.communitySideTab === "chat" ? friendsPanel : `${posts.map(mobilePostCard).join("")}${composer}`}
+      </div>`;
+  }
+
+  function renderMobileShop() {
+    const physical = state.selectedShopCategory === "physical";
+    return `
+      <div class="mobile-page">
+        <article class="mobile-card">
+          <span class="mobile-kicker">UNA OFFICIAL STORE</span>
+          <h2>${physical ? "SO M3! / PHYSICAL" : "SO M3! / VIRTUAL"}</h2>
+          <p>${physical ? "Objects from the No Limit campaign, made for the fan shelf." : "A digital collection for your UNA world."}</p>
+          <img class="mobile-hero-media" src="${physical ? "assets/una-shop-collage.jpg" : "assets/una-mv-poster.jpg"}" alt="UNA shop collection">
+        </article>
+        <div class="mobile-segment">
+          <button type="button" data-shop-category="physical" class="${physical ? "is-active" : ""}">PHYSICAL</button>
+          <button type="button" data-shop-category="virtual" class="${!physical ? "is-active" : ""}">VIRTUAL</button>
+        </div>
+        <section class="mobile-product-grid">
+          <article class="mobile-product">
+            <img src="assets/una-shop-collage.jpg" alt="Starlight Totem">
+            <div><strong>STARLIGHT TOTEM</strong><span>20$</span><button type="button" data-buy="STARLIGHT TOTEM" data-price="20">BUY</button></div>
+          </article>
+          <article class="mobile-product">
+            <img src="assets/una-mv-poster.jpg" alt="No Limit Poster">
+            <div><strong>NO LIMIT POSTER</strong><span>15$</span><button type="button" data-buy="NO LIMIT POSTER" data-price="15">BUY</button></div>
+          </article>
+        </section>
+      </div>`;
+  }
+
+  function renderMobileSettings() {
+    return `
+      <div class="mobile-page">
+        <article class="mobile-card">
+          <div class="mobile-profile-head">
+            <span class="mobile-avatar-large"><img src="assets/una-intro-portrait.jpg" alt="UNA profile avatar"></span>
+            <div>
+              <span class="mobile-kicker">${isLoggedIn() ? "SIGNED IN" : "GUEST MODE"}</span>
+              <h2>${escapeHtml(isLoggedIn() ? state.session.username : "UNA_FAN01")}</h2>
+              <button class="mobile-cta" type="button" ${isLoggedIn() ? "data-account" : "data-account"}>${isLoggedIn() ? "VIEW PROFILE" : "LOG IN"}</button>
+            </div>
+          </div>
+        </article>
+        <article class="mobile-card">
+          <span class="mobile-kicker">PERSONAL SETTINGS</span>
+          <div class="mobile-settings-row">
+            <label for="mobileLanguage">LANGUAGE</label>
+            <select id="mobileLanguage">
+              <option value="en" ${state.language === "en" ? "selected" : ""}>ENGLISH (US)</option>
+              <option value="zh" ${state.language === "zh" ? "selected" : ""}>中文（简体）</option>
+              <option value="ja" ${state.language === "ja" ? "selected" : ""}>日本語</option>
+              <option value="ko" ${state.language === "ko" ? "selected" : ""}>한국어</option>
+            </select>
+          </div>
+          <div class="mobile-settings-row">
+            <label for="mobileVolume">VOLUME · ${state.volume}%</label>
+            <input id="mobileVolume" type="range" min="0" max="100" value="${state.volume}">
+          </div>
+          <div class="mobile-settings-row">
+            <span class="mobile-kicker">PERSONALIZED INTERFACE</span>
+            <div class="mobile-segment">
+              <button type="button" data-theme="sky" aria-label="Blue star theme" aria-pressed="${state.theme === "sky"}" class="${state.theme === "sky" ? "is-active" : ""}">STAR</button>
+              <button type="button" data-theme="wave" aria-label="Cream wave theme" aria-pressed="${state.theme === "wave"}" class="${state.theme === "wave" ? "is-active" : ""}">WAVE</button>
+              <button type="button" data-theme="check" aria-label="Purple checker theme" aria-pressed="${state.theme === "check"}" class="${state.theme === "check" ? "is-active" : ""}">CHECK</button>
+              <button type="button" data-theme="flame" aria-label="Pink flame theme" aria-pressed="${state.theme === "flame"}" class="${state.theme === "flame" ? "is-active" : ""}">FLAME</button>
+            </div>
+          </div>
+        </article>
+      </div>`;
+  }
+
+  function renderMobileChat() {
+    if (!isLoggedIn()) {
+      return `
+        <div class="mobile-page">
+          <article class="mobile-card">
+            <span class="mobile-kicker">PRIVATE CHAT ROOM</span>
+            <h1>HIIII UNA</h1>
+            <p>Sign in so UNA can keep your conversation and remember only what you choose to share.</p>
+            <button class="mobile-cta" type="button" data-account>LOGIN / SIGN UP</button>
+          </article>
+        </div>`;
+    }
+    const privateName = state.activePrivateChat;
+    const history = privateName
+      ? (state.directChats[accountKey()]?.[privateName] || [])
+      : getChatHistory();
+    const bubbles = history.map((message) => `
+      <div class="mobile-bubble${message.from === "user" ? " is-user" : ""}">${escapeHtml(message.text)}</div>
+    `).join("");
+    return `
+      <div class="mobile-page">
+        <article class="mobile-card mobile-chat-card">
+          <header class="mobile-chat-head">
+            <span class="mobile-avatar"><img src="assets/una-intro-portrait.jpg" alt=""></span>
+            <div>
+              <strong>${privateName ? escapeHtml(privateName) : "UNA"}</strong>
+              <span class="mobile-online"><i></i> ${privateName ? "FRIEND CHAT" : "ONLINE"}</span>
+            </div>
+            ${privateName ? '<button class="mobile-cta" type="button" data-clear-private>UNA CHAT</button>' : ""}
+          </header>
+          <div class="mobile-messages" id="mobileMessages">
+            ${bubbles || '<div class="mobile-bubble">HEY! What are you listening to today? ✨</div>'}
+            <div id="mobileTyping"></div>
+          </div>
+          <form class="mobile-chat-form" id="mobileChatForm">
+            <textarea id="mobileChatInput" maxlength="300" rows="1" placeholder="TYPE A MESSAGE..."></textarea>
+            <button type="button" data-mobile-emoji>EMOJI</button>
+            <button type="submit">SENT</button>
+          </form>
+          <div class="mobile-action-row" id="mobileEmojiRow" hidden>
+            <button type="button" data-emoji="✨">✨</button>
+            <button type="button" data-emoji="🌙">🌙</button>
+            <button type="button" data-emoji="🎧">🎧</button>
+            <button type="button" data-emoji="💙">💙</button>
+            <button type="button" data-emoji="🎵">🎵</button>
+          </div>
+        </article>
+      </div>`;
+  }
+
+  function renderMobileAuth() {
+    return `
+      <div class="mobile-page">
+        <article class="mobile-card">
+          <span class="mobile-kicker">UNA WORLD ACCOUNT</span>
+          <h1>${authMode === "signup" ? "JOIN UNA" : "WELCOME BACK"}</h1>
+          <div class="mobile-auth-tabs" role="tablist">
+            <button type="button" data-mobile-auth-tab="signin" class="${authMode === "signin" ? "is-active" : ""}">SIGN IN</button>
+            <button type="button" data-mobile-auth-tab="signup" class="${authMode === "signup" ? "is-active" : ""}">SIGN UP</button>
+          </div>
+          <form class="mobile-auth-form" id="mobileAuthForm" novalidate>
+            <input id="mobileAuthUser" autocomplete="username" placeholder="USERNAME" aria-label="Username">
+            <input id="mobileAuthEmail" type="email" autocomplete="email" placeholder="EMAIL" aria-label="Email">
+            <div class="mobile-code-row">
+              <input id="mobileAuthCode" inputmode="numeric" maxlength="6" placeholder="VERIFICATION CODE" aria-label="Verification code">
+              <button type="button" id="mobileRequestCode">SEND CODE</button>
+            </div>
+            <p class="mobile-form-error" id="mobileAuthError" role="alert"></p>
+            <button type="submit">${authMode === "signup" ? "SIGN UP" : "SIGN IN"}</button>
+          </form>
+        </article>
+      </div>`;
+  }
+
+  function renderMobileProfile() {
+    if (!isLoggedIn()) {
+      return renderMobileAuth();
+    }
+    renderProfilePage();
+    const memory = getMemory();
+    const memoryItems = [
+      ...(memory.likedSongs || []).map((item) => `Song: ${item}`),
+      ...(memory.favColors || []).map((item) => `Color: ${item}`),
+      ...(memory.hobbies || []).map((item) => `Hobby: ${item}`)
+    ];
+    return `
+      <div class="mobile-page">
+        <article class="mobile-card">
+          <div class="mobile-profile-head">
+            <span class="mobile-avatar-large"><img src="assets/una-intro-portrait.jpg" alt="Profile avatar"></span>
+            <div>
+              <span class="mobile-kicker">UNA WORLD MEMBER</span>
+              <h2>${escapeHtml(state.session.username)}</h2>
+              <p>${escapeHtml(state.session.email || "EMAIL NOT SHARED")}</p>
+            </div>
+          </div>
+          <div class="mobile-action-row">
+            <button type="button" data-open="settings">SETTING</button>
+            <button type="button" data-signout>SIGN OUT</button>
+          </div>
+        </article>
+        <div class="mobile-profile-grid">
+          <article><h3>RESERVATION</h3><p>${state.reserved ? "VIRTUAL CONCERT — 12.25" : "No active reservation"}</p></article>
+          <article><h3>DEMO ORDERS</h3><p>${state.purchases.length ? state.purchases.map((item) => `${escapeHtml(item.name)} · ${item.price}$`).join("<br>") : "No purchases yet"}</p></article>
+          <article><h3>BOOKMARKS</h3><p>${state.bookmarks.length ? state.bookmarks.map(escapeHtml).join("<br>") : "No bookmarks yet"}</p></article>
+          <article><h3>UNA'S MEMORY</h3>${memoryItems.length ? `<ul>${memoryItems.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>` : "<p>Nothing saved for this account yet.</p>"}</article>
+        </div>
+      </div>`;
+  }
+
+  function renderMobileMv() {
+    return `
+      <div class="mobile-page">
+        <article class="mobile-card">
+          <span class="mobile-kicker">UNA CHANNEL · NOW PLAYING</span>
+          <h2>${escapeHtml(state.selectedMediaTitle)}</h2>
+          <p>${escapeHtml(state.selectedMedia)} · BGM pauses while the video plays.</p>
+        </article>
+        <video class="mobile-mv" id="mobileMv" controls playsinline preload="metadata" poster="assets/screens/mv.jpg">
+          <source src="assets/una-no-limit.mp4" type="video/mp4">
+        </video>
+        <article class="mobile-card">
+          <span class="mobile-kicker">MUSIC VIDEO</span>
+          <h3>NO LIMIT</h3>
+          <p>Sweet, sharp, minimal. The visual world changes with every chorus.</p>
+        </article>
+      </div>`;
+  }
+
+  function bindMobilePageEvents() {
+    const postForm = $("#mobilePostForm");
+    postForm?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = $("#mobilePostInput");
+      const text = input.value.trim();
+      if (!text) {
+        toast("Write something before posting.");
+        input.focus();
+        return;
+      }
+      state.posts.unshift({ text, createdAt: new Date().toISOString() });
+      saveState();
+      toast("POST published to the fan space.");
+      renderMobilePage();
+    });
+
+    $("#mobileLanguage")?.addEventListener("change", (event) => {
+      state.language = event.target.value;
+      $("#languageSelect").value = state.language;
+      saveState();
+      toast("Language preference saved.");
+    });
+
+    $("#mobileVolume")?.addEventListener("input", (event) => {
+      state.volume = Number(event.target.value);
+      $("#bgmAudio").volume = state.volume / 100;
+      $("#mobileMv") && ($("#mobileMv").volume = state.volume / 100);
+      saveState();
+      const label = event.target.closest(".mobile-settings-row")?.querySelector("label");
+      if (label) label.textContent = `VOLUME · ${state.volume}%`;
+    });
+
+    const mobileAuthForm = $("#mobileAuthForm");
+    $("#mobileRequestCode")?.addEventListener("click", () => requestVerificationCode($("#mobileRequestCode")));
+    $("#mobileAuthCode")?.addEventListener("input", () => {
+      codeVerified = $("#mobileAuthCode").value.trim() === oneTimeCode && Boolean(oneTimeCode);
+    });
+    mobileAuthForm?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const username = $("#mobileAuthUser").value.trim();
+      const email = $("#mobileAuthEmail").value.trim();
+      const code = $("#mobileAuthCode").value.trim();
+      let error = "";
+      if (!username) error = "USERNAME IS REQUIRED.";
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) error = "ENTER A VALID EMAIL.";
+      else if (!codeVerified || code !== oneTimeCode) error = "REQUEST A CODE, THEN ENTER THE 6 DIGITS.";
+      if (error) {
+        $("#mobileAuthError").textContent = error;
+        return;
+      }
+      completeAuth({ username, email, code });
+    });
+
+    const mobileChatForm = $("#mobileChatForm");
+    mobileChatForm?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = $("#mobileChatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      sendChatMessage(text);
+      input.value = "";
+    });
+    $("#mobileChatInput")?.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        mobileChatForm?.requestSubmit();
+      }
+    });
+
+    const mobileMv = $("#mobileMv");
+    mobileMv?.addEventListener("play", () => {
+      $("#bgmAudio").pause();
+      mobileMv.volume = state.volume / 100;
+    });
+    mobileMv?.addEventListener("ended", () => {
+      if (state.bgmEnabled) $("#bgmAudio").play().catch(() => {});
+    });
+    requestAnimationFrame(() => {
+      const messages = $("#mobileMessages");
+      if (messages) messages.scrollTop = messages.scrollHeight;
+    });
+  }
+
+  function renderMobilePage() {
+    if (!$("#mobileMain")) return;
+    updateMobileChrome();
+    const renderers = {
+      home: renderMobileHome,
+      intro: renderMobileIntro,
+      news: renderMobileNews,
+      community: renderMobileCommunity,
+      shop: renderMobileShop,
+      settings: renderMobileSettings,
+      chat: renderMobileChat,
+      auth: renderMobileAuth,
+      profile: renderMobileProfile,
+      mv: renderMobileMv
+    };
+    const page = renderers[state.activeTab] || renderMobileHome;
+    const scroller = $("#mobileMain");
+    scroller.innerHTML = page();
+    bindMobilePageEvents();
+    const menu = $("#mobileMenuPanel");
+    menu?.classList.remove("is-open");
+    menu?.setAttribute("aria-hidden", "true");
+    $("#mobileMenuButton")?.setAttribute("aria-expanded", "false");
+  }
+
+  function updateChatStream() {
+    const stream = $("#liveChatStream");
+    stream.replaceChildren();
+    getChatHistory().slice(-4).forEach((message) => {
+      const bubble = document.createElement("div");
+      bubble.className = `live-bubble${message.from === "user" ? " is-user" : ""}`;
+      bubble.textContent = message.text;
+      stream.append(bubble);
+    });
+  }
+
+  function directChatHistory(name) {
+    const key = accountKey();
+    if (!state.directChats[key]) state.directChats[key] = {};
+    if (!Array.isArray(state.directChats[key][name])) state.directChats[key][name] = [];
+    return state.directChats[key][name];
+  }
+
+  function updateTypingIndicator(show) {
+    const typing = $("#mobileTyping");
+    if (typing) {
+      typing.innerHTML = show ? '<div class="mobile-bubble is-typing">● ● ●</div>' : "";
+      const messages = $("#mobileMessages");
+      if (messages) messages.scrollTop = messages.scrollHeight;
+    }
+  }
+
+  function rememberSharedDetails(text) {
+    const memory = getMemory();
+    const remember = (field, item) => {
+      if (!item) return;
+      memory[field] ||= [];
+      if (!memory[field].some((existing) => existing.toLowerCase() === item.toLowerCase())) {
+        memory[field].push(item.slice(0, 40));
+      }
+    };
+    [
+      ["likedSongs", /(?:song|track|listening to|歌|歌曲)\s*[:：]?\s*([a-z0-9\u4e00-\u9fff ''-]{2,40})/i],
+      ["favColors", /(?:favorite color|favourite color|喜欢的颜色|喜欢)\s*[:：]?\s*([a-z\u4e00-\u9fff]{2,20})/i],
+      ["hobbies", /(?:hobby|hobbies|爱好)\s*[:：]?\s*([a-z0-9\u4e00-\u9fff ''-]{2,40})/i]
+    ].forEach(([field, pattern]) => {
+      const match = text.match(pattern);
+      if (match) remember(field, match[1].trim().replace(/[.!。！]+$/, ""));
+    });
+    if (text.toLowerCase().includes("forget") || text.includes("忘记")) {
+      memory.likedSongs = [];
+      memory.favColors = [];
+      memory.hobbies = [];
+    }
+    memory.recentTopics = [...new Set([text.slice(0, 60), ...(memory.recentTopics || [])])].slice(0, 6);
+    memory.lastInteractionAt = new Date().toISOString();
+    return memory;
+  }
+
+  function buildUnaReply(text) {
+    const memory = getMemory();
+    const value = text.toLowerCase();
+    const color = memory.favColors?.[0];
+    const song = memory.likedSongs?.[0];
+    if (value.includes("music") || value.includes("song") || text.includes("歌")) {
+      return song
+        ? `You told me about ${song} before… I put it on my late-night playlist.`
+        : "A little song about walking home after midnight. It still needs one good bass line.";
+    }
+    if (value.includes("concert") || text.includes("演唱会")) {
+      return "December 25. The room will change three times. Save your place.";
+    }
+    if (color) return `${color}… that suits this conversation. I’ll remember you like it.`;
+    if (value.includes("hello") || value.includes("hi") || text.includes("你好")) {
+      return "Hi. I was wondering when you’d come back online.";
+    }
+    return "I’m listening. Tell me the part you haven’t said yet.";
+  }
+
+  function sendChatMessage(text) {
+    if (!isLoggedIn()) {
+      requestLogin({ type: "chat", text });
+      return;
+    }
+    const cleanText = text.trim();
+    if (!cleanText) return;
+    const privateName = isMobileLayout() ? state.activePrivateChat : null;
+    const history = privateName ? directChatHistory(privateName) : getChatHistory();
+    history.push({ from: "user", text: cleanText, at: new Date().toISOString() });
+    if (!privateName) rememberSharedDetails(cleanText);
+    saveState();
+    updateChatStream();
+    renderMobilePage();
+    const reply = privateName
+      ? `Got it. I’ll keep this between us, ${state.session.username}.`
+      : buildUnaReply(cleanText);
+    const sendButton = isMobileLayout()
+      ? $("#mobileChatForm button[type='submit']")
+      : $("#chatSend");
+    if (sendButton) {
+      sendButton.disabled = true;
+      sendButton.textContent = "SENDING";
+    }
+    updateTypingIndicator(true);
+    clearTimeout(chatReplyTimer);
+    chatReplyTimer = setTimeout(() => {
+      history.push({ from: "una", text: reply, at: new Date().toISOString() });
+      saveState();
+      updateTypingIndicator(false);
+      updateChatStream();
+      renderMobilePage();
+      if (sendButton) {
+        sendButton.disabled = false;
+        sendButton.textContent = "SENT";
+      }
+      toast(privateName ? `Message sent to ${privateName}.` : "UNA replied.");
+    }, 760);
+    toast("Message sent to UNA.");
+  }
+
+  $("#tabStrip").addEventListener("click", (event) => {
+    if (event.target.closest(".tab-close")) return;
+    const tab = event.target.closest(".page-tab");
+    if (tab?.dataset.route) activateScreen(tab.dataset.route);
+  });
+
+  document.addEventListener("click", (event) => {
+    resumeSavedMusicOnGesture(event);
+
+    const openButton = event.target.closest("[data-open]");
+    if (openButton) {
+      openScreen(openButton.dataset.open);
+      return;
+    }
+
+    const accountButton = event.target.closest("[data-account]");
+    if (accountButton) {
+      openAccount();
+      return;
+    }
+
+    const musicButton = event.target.closest('[data-action="music"]');
+    if (musicButton) {
+      toggleMusic();
+      return;
+    }
+
+    const mediaButton = event.target.closest("[data-media]");
+    if (mediaButton) {
+      state.selectedMedia = mediaButton.dataset.media;
+      state.selectedMediaTitle = mediaButton.dataset.media === "UNA — “NO LIMIT”"
+        ? "“NO LIMIT” MUSIC VIDEO"
+        : mediaButton.dataset.media.toUpperCase();
+      $("#mvLiveTitle").textContent = state.selectedMediaTitle;
+      $("#mvLiveLabel").hidden = mediaButton.dataset.media === "UNA — “NO LIMIT”";
+      saveState();
+      openScreen("mv");
+      toast(`${mediaButton.dataset.media} selected. This demo uses the supplied No Limit video.`);
+      return;
+    }
+
+    const character = event.target.closest("[data-character]");
+    if (character) {
+      interactWithUna();
+      return;
+    }
+
+    const mobileCharacter = event.target.closest("[data-mobile-character]");
+    if (mobileCharacter) {
+      const art = $("#mobileHeroArt");
+      art?.classList.remove("is-greeting");
+      void art?.offsetWidth;
+      art?.classList.add("is-greeting");
+      mobileCharacter.textContent = "SHY MODE";
+      setTimeout(() => {
+        art?.classList.remove("is-greeting");
+        mobileCharacter.textContent = "INTRODUCE UNA";
+      }, 900);
+      return;
+    }
+
+    const outfit = event.target.closest("[data-outfit]");
+    if (outfit) {
+      const direction = outfit.dataset.outfit === "next" ? 1 : -1;
+      state.selectedOutfit = ((state.selectedOutfit - 1 + direction + 3) % 3) + 1;
+      state.outfitChanged = true;
+      saveState();
+      updateOutfitView();
+      renderMobilePage();
+      toast(`${currentOutfit().name} selected.`);
+      return;
+    }
+
+    const newsItem = event.target.closest("[data-news]");
+    if (newsItem) {
+      $$(".history-concert, .history-single, .history-practice, .history-christmas").forEach((item) => item.classList.remove("is-selected"));
+      newsItem.classList.add("is-selected");
+      state.selectedNewsItem = newsItem.dataset.news;
+      saveState();
+      updateNewsView();
+      renderMobilePage();
+      toast(`${NEWS_ITEMS[state.selectedNewsItem]?.title || "News"} selected.`);
+      return;
+    }
+
+    const reserve = event.target.closest("[data-reserve]");
+    if (reserve) {
+      reserveConcert();
+      return;
+    }
+
+    const like = event.target.closest("[data-like]");
+    if (like) {
+      toggleLike(like);
+      return;
+    }
+
+    const bookmark = event.target.closest("[data-bookmark]");
+    if (bookmark) {
+      toggleBookmark(bookmark);
+      return;
+    }
+
+    const comment = event.target.closest("[data-comment-post]");
+    if (comment) {
+      showComments(comment.dataset.commentPost);
+      return;
+    }
+
+    const mediaPreview = event.target.closest("[data-media-preview]");
+    if (mediaPreview) {
+      showMediaPreview(mediaPreview.dataset.mediaPreview);
+      return;
+    }
+
+    const communityTab = event.target.closest("[data-community-tab]");
+    if (communityTab) {
+      setCommunitySideTab(communityTab.dataset.communityTab);
+      return;
+    }
+
+    const privateChat = event.target.closest("[data-private-chat]");
+    if (privateChat) {
+      showPrivateChat(privateChat.dataset.privateChat);
+      return;
+    }
+
+    const category = event.target.closest("[data-shop-category]");
+    if (category) {
+      state.selectedShopCategory = category.dataset.shopCategory;
+      $(".shop-physical").classList.toggle("is-selected", state.selectedShopCategory === "physical");
+      $(".shop-virtual").classList.toggle("is-selected", state.selectedShopCategory === "virtual");
+      saveState();
+      renderMobilePage();
+      toast(`${state.selectedShopCategory.toUpperCase()} collection selected.`);
+      return;
+    }
+
+    const buy = event.target.closest("[data-buy]");
+    if (buy) {
+      buyProduct(buy.dataset.buy, Number(buy.dataset.price));
+      return;
+    }
+
+    const profile = event.target.closest("[data-profile]");
+    if (profile) {
+      openProfile();
+      return;
+    }
+
+    const signout = event.target.closest("[data-signout]");
+    if (signout) {
+      state.session = null;
+      state.reserved = false;
+      state.activePrivateChat = null;
+      saveState();
+      updateAuthView();
+      toast("Signed out.");
+      closeTab("auth");
+      closeTab("profile");
+      renderMobilePage();
+      return;
+    }
+
+    const closePage = event.target.closest("[data-close-page]");
+    if (closePage) {
+      closeTab(closePage.dataset.closePage);
+      return;
+    }
+
+    const mobileTab = event.target.closest("[data-mobile-tab]");
+    if (mobileTab) {
+      activateScreen(mobileTab.dataset.mobileTab);
+      return;
+    }
+
+    const mobileTabClose = event.target.closest("[data-mobile-tab-close]");
+    if (mobileTabClose) {
+      closeTab(mobileTabClose.dataset.mobileTabClose);
+      renderMobilePage();
+      return;
+    }
+
+    const mobileAuthTab = event.target.closest("[data-mobile-auth-tab]");
+    if (mobileAuthTab) {
+      setAuthMode(mobileAuthTab.dataset.mobileAuthTab);
+      renderMobilePage();
+      return;
+    }
+
+    const emoji = event.target.closest("[data-emoji]");
+    if (emoji) {
+      const input = $("#chatInput") || $("#mobileChatInput");
+      if (input) {
+        input.value += emoji.dataset.emoji;
+        input.focus();
+      }
+      return;
+    }
+
+    if (event.target.closest("[data-mobile-emoji]")) {
+      const row = $("#mobileEmojiRow");
+      if (row) row.hidden = !row.hidden;
+      return;
+    }
+
+    if (event.target.closest("[data-clear-private]")) {
+      state.activePrivateChat = null;
+      saveState();
+      renderMobilePage();
+      return;
+    }
+
+    if (event.target.closest("[data-view-bookmarks]")) {
+      const count = state.bookmarks.length;
+      toast(count ? `${count} bookmarked post${count === 1 ? "" : "s"} saved to this account.` : "No bookmarks saved yet.");
+      return;
+    }
+
+    const theme = event.target.closest("button[data-theme]");
+    if (theme) {
+      state.theme = theme.dataset.theme;
+      document.body.dataset.theme = state.theme;
+      $$("button[data-theme]").forEach((button) => button.setAttribute("aria-pressed", String(button === theme)));
+      saveState();
+      renderMobilePage();
+      toast(`${theme.getAttribute("aria-label")} applied.`);
+    }
+  });
+
+  $$("[data-auth-tab]").forEach((button) => {
+    button.addEventListener("click", () => setAuthMode(button.dataset.authTab));
+  });
+
+  function requestVerificationCode(sendButton = $("#requestCode")) {
+    oneTimeCode = "120125";
+    codeVerified = true;
+    $("#authCode").value = "120125";
+    if ($("#mobileAuthCode")) $("#mobileAuthCode").value = "120125";
+    toast("Demo verification code: 120125");
+    if (!sendButton) return;
+    let remaining = 30;
+    sendButton.disabled = true;
+    sendButton.textContent = `${remaining}s`;
+    clearInterval(codeTimer);
+    codeTimer = setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        clearInterval(codeTimer);
+        sendButton.disabled = false;
+        sendButton.textContent = "SEND CODE";
+      } else {
+        sendButton.textContent = `${remaining}s`;
+      }
+    }, 1000);
+  }
+
+  $("#requestCode").addEventListener("click", () => requestVerificationCode($("#requestCode")));
+  $("#authCode").addEventListener("input", () => {
+    codeVerified = $("#authCode").value.trim() === oneTimeCode && Boolean(oneTimeCode);
+  });
+
+  $("#authForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const values = validateAuth();
+    if (!values) return;
+    const submit = $("#authSubmit");
+    submit.disabled = true;
+    $("#authSubmitLabel").textContent = "LOADING…";
+    setTimeout(() => {
+      submit.disabled = false;
+      completeAuth(values);
+    }, 500);
+  });
+
+  $("#postComposer").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const input = $("#postInput");
+    const text = input.value.trim();
+    if (!text) {
+      toast("Write something before posting.");
+      input.focus();
+      return;
+    }
+    if (!isLoggedIn()) {
+      requestLogin({ type: "post", text });
+      return;
+    }
+    state.posts.unshift({ text, createdAt: new Date().toISOString() });
+    saveState();
+    input.value = "";
+    renderMobilePage();
+    toast("POST published to the fan space.");
+  });
+
+  $("#chatForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    sendChatMessage($("#chatInput").value);
+    $("#chatInput").value = "";
+  });
+
+  $("#chatEmojiToggle").addEventListener("click", () => {
+    const picker = $("#chatEmojiPicker");
+    picker.hidden = !picker.hidden;
+    if (!picker.hidden) picker.querySelector("button")?.focus();
+  });
+
+  $("#languageSelect").addEventListener("change", (event) => {
+    state.language = event.target.value;
+    saveState();
+    if ($("#mobileLanguage")) $("#mobileLanguage").value = state.language;
+    toast("Language preference saved. Approved page copy remains unchanged.");
+  });
+
+  $("#volumeSlider").addEventListener("input", (event) => {
+    state.volume = Number(event.target.value);
+    $("#bgmAudio").volume = state.volume / 100;
+    saveState();
+  });
+
+  $("#mvPlay").addEventListener("click", startVideo);
+  $("#mvCloseVideo").addEventListener("click", resetMvCover);
+  $("#mvVideo").addEventListener("ended", resetMvCover);
+  $("#mvVideo").addEventListener("error", () => {
+    resetMvCover();
+    toast("The MV could not be loaded.");
+  });
+
+  $("#dialogClose").addEventListener("click", closeDialog);
+  $$("[data-dialog-close]").forEach((button) => button.addEventListener("click", closeDialog));
+  $("#designDialog").addEventListener("click", (event) => {
+    if (event.target === $("#designDialog")) closeDialog();
+  });
+  $("#dialogConfirm").addEventListener("click", () => {
+    const action = dialogAction;
+    closeDialog();
+    if (action) action();
+  });
+
+  $("#mobileMenuButton").addEventListener("click", () => {
+    const panel = $("#mobileMenuPanel");
+    const open = !panel.classList.contains("is-open");
+    panel.classList.toggle("is-open", open);
+    panel.setAttribute("aria-hidden", String(!open));
+    $("#mobileMenuButton").setAttribute("aria-expanded", String(open));
+  });
+
+  $("#mobileMenuClose").addEventListener("click", () => {
+    $("#mobileMenuPanel").classList.remove("is-open");
+    $("#mobileMenuPanel").setAttribute("aria-hidden", "true");
+    $("#mobileMenuButton").setAttribute("aria-expanded", "false");
+    $("#mobileMenuButton").focus();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (state.activeTab !== "intro") return;
+    const target = event.target;
+    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) return;
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const direction = event.key === "ArrowRight" ? 1 : -1;
+    state.selectedOutfit = ((state.selectedOutfit - 1 + direction + 3) % 3) + 1;
+    state.outfitChanged = true;
+    saveState();
+    updateOutfitView();
+    renderMobilePage();
+    toast(`${currentOutfit().name} selected.`);
+  });
+
+  window.addEventListener("resize", () => {
+    renderMobilePage();
+  });
+
+  window.addEventListener("popstate", () => {
+    const route = location.hash.slice(1);
+    if (SCREENS[route]) activateScreen(route, { addTab: true, updateHistory: false });
+  });
+
+  function interactWithUna() {
+    if (characterPlaying) return;
+    const action = CHARACTER_ACTIONS[state.hasSeenCharacterGreeting ? 1 : 0];
+    const canvas = $("#homeSprite");
+    const context = canvas.getContext("2d");
+    const status = $("#characterStatus");
+    const artboard = $(".artboard");
+
+    function draw(image, frame) {
+      const x = (frame % CHARACTER_COLUMNS) * CHARACTER_CELL_WIDTH;
+      const y = Math.floor(frame / CHARACTER_COLUMNS) * CHARACTER_CELL_HEIGHT;
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(
+        image,
+        x,
+        y,
+        CHARACTER_CELL_WIDTH,
+        CHARACTER_CELL_HEIGHT,
+        0,
+        0,
+        canvas.width,
+        canvas.height
+      );
+    }
+
+    function finish() {
+      characterPlaying = false;
+      characterFrame = null;
+      canvas.classList.remove("is-playing");
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      state.hasSeenCharacterGreeting = action.name === "wave";
+      saveState();
+      status.textContent = action.name === "wave" ? "UNA waved." : "UNA returned to idle.";
+    }
+
+    function fallBack() {
+      characterPlaying = false;
+      characterFrame = null;
+      canvas.classList.remove("is-playing");
+      artboard.classList.remove("character-greet", "character-shy");
+      void artboard.offsetWidth;
+      artboard.classList.add(action.name === "wave" ? "character-greet" : "character-shy");
+      setTimeout(() => artboard.classList.remove("character-greet", "character-shy"), 760);
+      state.hasSeenCharacterGreeting = action.name === "wave";
+      saveState();
+    }
+
+    const cached = characterImages.get(action.name);
+    const loading = cached || new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error(`Unable to load ${action.file}`));
+      image.src = action.file;
+    });
+    if (!cached) {
+      characterImages.set(action.name, loading);
+      loading.catch(() => characterImages.delete(action.name));
+    }
+
+    characterPlaying = true;
+    status.textContent = action.name === "wave" ? "UNA is waving." : "UNA is feeling shy.";
+    loading
+      .then((image) => {
+        draw(image, 0);
+        canvas.classList.add("is-playing");
+        let startedAt = 0;
+        let lastFrame = -1;
+        const animate = (now) => {
+          startedAt ||= now;
+          const frame = Math.floor((now - startedAt) * CHARACTER_FPS / 1000);
+          if (frame >= action.frames) {
+            finish();
+            return;
+          }
+          if (frame !== lastFrame) draw(image, frame);
+          lastFrame = frame;
+          characterFrame = requestAnimationFrame(animate);
+        };
+        characterFrame = requestAnimationFrame(animate);
+      })
+      .catch(fallBack);
+  }
+
+  function initialize() {
+    const hashRoute = location.hash.slice(1);
+    if (SCREENS[hashRoute]) {
+      state.activeTab = hashRoute;
+      if (hashRoute !== "home" && !state.openTabs.includes(hashRoute)) state.openTabs.push(hashRoute);
+    }
+    if (state.activeTab === "profile" && !isLoggedIn()) {
+      state.activeTab = "auth";
+      if (!state.openTabs.includes("auth")) state.openTabs.push("auth");
+    }
+    document.body.dataset.theme = state.theme || "sky";
+    $("#volumeSlider").value = state.volume;
+    $("#bgmAudio").volume = state.volume / 100;
+    $("#mvVideo").volume = state.volume / 100;
+    $("#languageSelect").value = state.language;
+    $("#mvLiveTitle").textContent = state.selectedMediaTitle;
+    $("#mvLiveLabel").hidden = state.selectedMedia === "UNA — “NO LIMIT”";
+    $$("button[data-theme]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.theme === state.theme)));
+    $(".shop-physical").classList.toggle("is-selected", state.selectedShopCategory === "physical");
+    $(".shop-virtual").classList.toggle("is-selected", state.selectedShopCategory === "virtual");
+    $(`.history-${state.selectedNewsItem}`)?.classList.add("is-selected");
+    $$("[data-like]").forEach((button, index) => {
+      const id = index === 0 ? "m3lody" : "una-fan01";
+      button.setAttribute("aria-pressed", String(state.likes.includes(id)));
+    });
+    $$("[data-bookmark]").forEach((button, index) => {
+      const id = index === 0 ? "m3lody" : "una-fan01";
+      button.setAttribute("aria-pressed", String(state.bookmarks.includes(id)));
+    });
+    setAuthMode("signin");
+    updateAuthView();
+    updateFanCount();
+    updateOutfitView();
+    updateNewsView();
+    updateChatStream();
+    $(".community-friends-tab")?.classList.toggle("is-selected", state.communitySideTab === "friends");
+    $(".community-chat-tab")?.classList.toggle("is-selected", state.communitySideTab === "chat");
+    $("#musicIndicator").hidden = !state.bgmEnabled;
+    activateScreen(state.activeTab, { addTab: false, updateHistory: false });
+    if (isLoggedIn() && getChatHistory().length) $("#chatInput").placeholder = "TYPE A MESSAGE...";
+    updateMobileChrome();
+    renderMobilePage();
+    CHARACTER_ACTIONS.forEach((action) => {
+      const image = new Image();
+      image.src = action.file;
+      characterImages.set(
+        action.name,
+        new Promise((resolve, reject) => {
+          if (image.complete && image.naturalWidth) resolve(image);
+          image.onload = () => resolve(image);
+          image.onerror = () => reject(new Error(`Unable to load ${action.file}`));
+        })
+      );
+    });
+  }
+
+  initialize();
+})();

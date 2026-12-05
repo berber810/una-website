@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1120" role="img" aria-labelledby="title desc">
+  <title id="title">UNA virtual idol</title>
+  <desc id="desc">A stylized full-body illustration of UNA in a grey beanie, white crop top, and oversized blue trousers.</desc>
+  <defs>
+    <linearGradient id="pants" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#6b83f4"/>
+      <stop offset=".45" stop-color="#3980df"/>
+      <stop offset="1" stop-color="#245592"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#c97c53"/>
+      <stop offset=".55" stop-color="#a95d3f"/>
+      <stop offset="1" stop-color="#793c2e"/>
+    </linearGradient>
+    <linearGradient id="shirt" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#fffef5"/>
+      <stop offset="1" stop-color="#dfe5e8"/>
+    </linearGradient>
+    <linearGradient id="hat" x1="0" x2="1">
+      <stop offset="0" stop-color="#a3a1a6"/>
+      <stop offset=".58" stop-color="#59595f"/>
+      <stop offset="1" stop-color="#34343b"/>
+    </linearGradient>
+    <linearGradient id="hair" x1="0" x2="1">
+      <stop offset="0" stop-color="#1b1e28"/>
+      <stop offset=".55" stop-color="#303442"/>
+      <stop offset="1" stop-color="#11131a"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-20%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#19387d" flood-opacity=".28"/>
+    </filter>
+    <filter id="soft">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+    <pattern id="halftone" width="8" height="8" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#0b1f4d" opacity=".16"/>
+    </pattern>
+  </defs>
+  <ellipse cx="382" cy="1069" rx="230" ry="34" fill="#163b82" opacity=".20" filter="url(#soft)"/>
+  <g filter="url(#shadow)" stroke="#17151d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M256 358c-54 6-99 46-119 98l-31 92 45 17 42-91 42-57z" fill="url(#skin)"/>
+    <path d="M512 354c61-8 103 40 123 93l27 75-42 21-49-84-61-55z" fill="url(#skin)"/>
+    <path d="M270 929c-18 53-25 101-14 144l160-2-5-115z" fill="url(#pants)"/>
+    <path d="M427 918l-1 153 157 4c12-51 4-106-14-161z" fill="url(#pants)"/>
+    <path d="M267 901c25 17 88 22 153 12 36-5 70-14 91-31l39 125c-39 35-79 48-124 51-78 3-139-3-198-18z" fill="url(#pants)"/>
+    <path d="M285 942c28 2 47 17 52 44-8 33-17 62-25 87l-99 1c8-35 19-73 34-112z" fill="#2e6ec0"/>
+    <path d="M426 979c21-8 40-20 56-39l34 105-133-1c8-22 23-44 43-65z" fill="#2c67b2"/>
+    <path d="M185 995c18-24 60-28 120-22l14 55c-17 35-80 44-151 26z" fill="#f8f2e6"/>
+    <path d="M224 1037c52 8 87 1 107-18l9 43c-31 32-77 40-137 25z" fill="#1d1b22"/>
+    <path d="M424 989c36-9 62-5 98 11 40 16 76 35 91 63-45 31-100 37-170 22l-29-34z" fill="#f8f2e6"/>
+    <path d="M443 1055c71 14 124 5 160-18l-5 31c-41 31-94 39-155 25z" fill="#1d1b22"/>
+    <path d="M344 337c-8 34-1 67 20 91 23 25 64 28 92 5 25-21 34-58 25-95z" fill="url(#skin)"/>
+    <path d="M257 356c14-75 59-118 129-123 79-5 133 50 146 128-27 79-101 126-164 109-60-16-96-59-111-114z" fill="url(#skin)"/>
+    <path d="M245 332c-1-107 60-179 150-181 98-2 157 77 154 183-43-3-85-24-116-63-42 39-99 65-188 61z" fill="url(#hair)"/>
+    <path d="M255 294c1-100 58-157 139-158 84-1 141 58 148 157-47-16-83-49-104-97-34 48-99 84-183 98z" fill="url(#hat)"/>
+    <path d="M242 287c51-14 98-2 133 36-25 32-98 57-195 53 7-40 28-69 62-89z" fill="#47464d"/>
+    <path d="M400 282c45-30 103-25 161 18 3 34-8 63-25 87-36-58-86-88-136-105z" fill="#3c3c44"/>
+    <path d="M392 247c39-63 134-70 195-12-35 30-71 43-108 45-30 1-58-9-87-33z" fill="#686870"/>
+    <path d="M252 303c-50 68-60 141-39 219 13 48 30 86 39 114l61-32c-25-83-33-151-3-217z" fill="url(#hair)"/>
+    <path d="M531 292c47 55 62 126 49 218-7 45-20 82-35 111l-55-24c19-77 29-148 4-219z" fill="url(#hair)"/>
+    <path d="M301 451c5-17 32-29 62-25 25 4 43 17 45 31-39 16-73 14-107-6z" fill="#f8f0df" stroke="none"/>
+    <path d="M435 453c4-14 28-23 54-20 22 3 37 14 39 26-33 12-61 10-93-6z" fill="#f8f0df" stroke="none"/>
+    <ellipse cx="351" cy="452" rx="19" ry="24" fill="#28222b" stroke="none"/>
+    <ellipse cx="467" cy="453" rx="18" ry="23" fill="#28222b" stroke="none"/>
+    <circle cx="357" cy="445" r="5.5" fill="#fff"/>
+    <circle cx="473" cy="446" r="5" fill="#fff"/>
+    <path d="M319 413c18-14 45-13 65-2" fill="none"/>
+    <path d="M442 412c17-10 42-9 58 2" fill="none"/>
+    <path d="M405 467c-2 13-6 24-13 32 7 4 14 5 21 3" fill="none"/>
+    <path d="M378 530c17 11 36 12 52 1" fill="none" stroke="#4c251f" stroke-width="4"/>
+    <path d="M340 547c15 38 22 66 14 91 27 14 54 14 79-3-2-26 7-55 23-86-33 26-77 26-116-2z" fill="#e5dfd2"/>
+    <path d="M357 555c8 22 14 40 9 55 12 6 24 4 34-2 1-17 5-33 12-48-18 8-37 7-55-5z" fill="url(shirt)" stroke="none"/>
+    <path d="M287 627c45-31 112-41 192-15 61 20 99 66 118 135l-44 34-51-98-22 107-171-8-23-111-49 91-35-31c16-47 46-81 85-104z" fill="url(#shirt)"/>
+    <path d="M335 610v-59l94-2-2 62" fill="#bf6847"/>
+    <path d="M382 599c-13 32-13 60 0 86 14-27 15-56 0-86z" fill="#f8f0df" stroke="none"/>
+    <path d="M307 640c22-10 45-12 67-7" fill="none"/>
+    <path d="M430 633c22-4 42 0 62 11" fill="none"/>
+    <path d="M298 734c58 17 118 17 178-1" fill="none" stroke-width="10"/>
+    <rect x="367" y="730" width="41" height="34" rx="6" fill="#27242b"/>
+    <path d="M332 769c57 5 112 3 174-6" fill="none" stroke="#17151d" stroke-width="12"/>
+    <rect x="403" y="747" width="51" height="31" rx="6" fill="#e4dfda"/>
+    <path d="M535 635c40-37 77-26 108 20" fill="none"/>
+    <path d="M564 639c17 9 32 22 43 39" fill="none" stroke="#2b2842" stroke-width="12"/>
+    <circle cx="333" cy="484" r="18" fill="#9e5541" opacity=".25" stroke="none"/>
+    <circle cx="510" cy="486" r="18" fill="#9e5541" opacity=".25" stroke="none"/>
+    <path d="M283 580c-17 44-24 76-17 113" fill="none"/>
+    <path d="M535 583c22 36 30 76 24 112" fill="none"/>
+    <path d="M258 659c13 23 22 47 25 70" fill="none" stroke="#19171d" stroke-width="8"/>
+  </g>
+  <g fill="none" stroke="#17151d">
+    <path d="M174 578l-31-19 10-35 36 1 15-31 38 20-4 39z" fill="#f7b8dc"/>
+    <path d="M584 795l22-31 35 8 18-27 32 24-9 36 27 22-30 27-36-6-24 28-26-26 9-33z" fill="#f6eea2"/>
+    <path d="M607 340l21-25 25 17-3 28z" fill="#a5f6d7"/>
+  </g>
+  <path d="M233 701s28 61 32 113l-77 2s-2-62 45-115z" fill="url(#halftone)" stroke="none"/>
+  <path d="M520 699s31 54 35 94l-66 1s-3-47 31-95z" fill="url(#halftone)" stroke="none"/>
+</svg>
