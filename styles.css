@@ -388,18 +388,13 @@ input::placeholder {
 }
 
 /* Intro */
-.intro-portrait {
-  top: 15.5%;
-  left: 11.5%;
-  width: 15%;
-  height: 33%;
-}
-
 .intro-arrow-left {
   top: 47%;
   left: 68.2%;
   width: 4%;
   height: 6%;
+  display: grid;
+  place-items: center;
   border-radius: 50%;
 }
 
@@ -408,10 +403,11 @@ input::placeholder {
   left: 90.8%;
   width: 4%;
   height: 6%;
+  display: grid;
+  place-items: center;
   border-radius: 50%;
 }
 
-.intro-live-portrait,
 .intro-live-full {
   position: absolute;
   z-index: 16;
@@ -421,20 +417,6 @@ input::placeholder {
     radial-gradient(circle, rgba(13, 152, 205, .16) 1px, transparent 1.4px) 0 0 / 7px 7px,
     #fbfefb;
   box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .82);
-}
-
-.intro-live-portrait {
-  top: 15.5%;
-  left: 11.5%;
-  width: 15%;
-  height: 33%;
-  border-radius: 23px;
-}
-
-.intro-live-portrait img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 .intro-live-full {
@@ -449,10 +431,8 @@ input::placeholder {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: saturate(.9) hue-rotate(calc(var(--look-shift, 0) * 1deg));
 }
 
-.intro-live-portrait span,
 .intro-live-full span {
   position: absolute;
   right: 10px;
@@ -471,6 +451,30 @@ input::placeholder {
   right: 18px;
   bottom: 18px;
   background: var(--pink);
+}
+
+.intro-arrow-icon {
+  width: 72%;
+  height: 72%;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .86));
+}
+
+.intro-arrow-left .intro-arrow-icon {
+  fill: #bdf5e4;
+  stroke: var(--ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.2;
+}
+
+.intro-arrow-right .intro-arrow-icon {
+  fill: var(--pink);
+  stroke: var(--ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.2;
 }
 
 /* MV */

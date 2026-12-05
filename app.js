@@ -71,23 +71,22 @@
     {
       name: "STREET / LOOK 01",
       shortName: "STREET",
-      portrait: "assets/una-intro-portrait.jpg",
-      full: "assets/una-home-character.png",
-      shift: 0
+      full: "assets/una/outfit-01.png"
     },
     {
-      name: "STAGE / LOOK 02",
-      shortName: "STAGE",
-      portrait: "assets/una-auth-character.jpg",
-      full: "assets/una-home-character.png",
-      shift: 14
+      name: "CASUAL / LOOK 02",
+      shortName: "CASUAL",
+      full: "assets/una/outfit-02.png"
     },
     {
-      name: "SOFT / LOOK 03",
-      shortName: "SOFT",
-      portrait: "assets/una-portrait.jpg",
-      full: "assets/una-portrait.png",
-      shift: -12
+      name: "CYBER / LOOK 03",
+      shortName: "CYBER",
+      full: "assets/una/outfit-03.png"
+    },
+    {
+      name: "CAT / LOOK 04",
+      shortName: "CAT",
+      full: "assets/una/outfit-04.png"
     }
   ];
   const DEFAULT_COMMENTS = {
@@ -117,7 +116,6 @@
     selectedShopCategory: "physical",
     selectedNewsItem: "concert",
     selectedOutfit: 1,
-    outfitChanged: false,
     reservationCount: 485760,
     reserved: false,
     likes: [],
@@ -807,20 +805,12 @@
 
   function updateOutfitView() {
     const outfit = currentOutfit();
-    const portrait = $("#introLivePortrait");
     const full = $("#introLiveFull");
-    if (!portrait || !full) return;
-    const visible = Boolean(state.outfitChanged);
-    portrait.hidden = !visible;
-    full.hidden = !visible;
-    if (!visible) return;
-    $("#introLivePortraitImage").src = outfit.portrait;
-    $("#introLivePortraitImage").alt = `UNA ${outfit.shortName} portrait`;
-    $("#introLivePortraitLabel").textContent = `LOOK 0${state.selectedOutfit}`;
+    if (!full) return;
+    full.hidden = false;
     $("#introLiveFullImage").src = outfit.full;
     $("#introLiveFullImage").alt = `UNA ${outfit.shortName} full-body look`;
     $("#introLiveFullLabel").textContent = outfit.name;
-    full.style.setProperty("--look-shift", outfit.shift);
   }
 
   function updateNewsView() {
@@ -953,7 +943,7 @@
           <h1>UNA</h1>
           <p>Slow-to-warm, sharp, outspoken, stubborn, low-key curiosity.</p>
           <div class="mobile-outfit-stage">
-            <img id="mobileOutfitImage" src="${escapeHtml(outfit.full)}" alt="UNA ${escapeHtml(outfit.shortName)} look">
+            <img class="is-full" id="mobileOutfitImage" src="${escapeHtml(outfit.full)}" alt="UNA ${escapeHtml(outfit.shortName)} look">
             <div>
               <span class="mobile-kicker">CURRENT LOOK</span>
               <h3>${escapeHtml(outfit.name)}</h3>
@@ -1546,8 +1536,7 @@
     const outfit = event.target.closest("[data-outfit]");
     if (outfit) {
       const direction = outfit.dataset.outfit === "next" ? 1 : -1;
-      state.selectedOutfit = ((state.selectedOutfit - 1 + direction + 3) % 3) + 1;
-      state.outfitChanged = true;
+      state.selectedOutfit = ((state.selectedOutfit - 1 + direction + OUTFITS.length) % OUTFITS.length) + 1;
       saveState();
       updateOutfitView();
       renderMobilePage();
@@ -1843,8 +1832,7 @@
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
     const direction = event.key === "ArrowRight" ? 1 : -1;
-    state.selectedOutfit = ((state.selectedOutfit - 1 + direction + 3) % 3) + 1;
-    state.outfitChanged = true;
+    state.selectedOutfit = ((state.selectedOutfit - 1 + direction + OUTFITS.length) % OUTFITS.length) + 1;
     saveState();
     updateOutfitView();
     renderMobilePage();
