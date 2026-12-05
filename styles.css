@@ -1041,12 +1041,24 @@ input::placeholder {
   width: 17%;
   height: 84%;
   margin-right: 2.5%;
-  border: 1px solid var(--ink);
+  border: 0;
   border-radius: 99px;
-  background: #f9fffd;
-  font-family: var(--display);
-  font-size: clamp(6px, .62vw, 11px);
-  font-weight: 700;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.exact-post-submit:hover,
+.exact-post-submit:active {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.exact-post-submit:focus-visible {
+  outline: 2px solid var(--pink-hot);
+  outline-offset: 1px;
 }
 
 .community-chat-panel {

@@ -208,7 +208,9 @@
         <form class="exact-composer" id="postComposer">
           <label class="sr-only" for="postInput">Share something with the community</label>
           <input id="postInput" maxlength="220" autocomplete="off" placeholder="SHARE SOMETHING WITH THE COMMUNITY...">
-          <button class="exact-post-submit" type="submit">POST</button>
+          <button class="exact-post-submit" type="submit" aria-label="Publish post">
+            <span class="sr-only">Publish post</span>
+          </button>
         </form>
         <aside class="community-chat-panel" id="communityChatPanel" hidden>
           <header>
