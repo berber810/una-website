@@ -1115,10 +1115,10 @@ input::placeholder {
 /* Authentication */
 .auth-card-close {
   z-index: 36;
-  top: 21.08%;
-  left: 72.55%;
-  width: 3.35%;
-  height: 6%;
+  top: 22.5%;
+  left: 72.5%;
+  width: 3.3854%;
+  height: 6.0185%;
   border: 0;
   border-radius: 50%;
   background: transparent;
@@ -1135,19 +1135,26 @@ input::placeholder {
   box-shadow: none;
 }
 
-.auth-card-surface {
-  display: none;
+.auth-card-art {
+  position: absolute;
+  z-index: 31;
+  top: 19.0741%;
+  left: 35.3125%;
+  width: 40.5729%;
+  height: 55.1852%;
+  pointer-events: none;
+  user-select: none;
 }
 
 .auth-tab-hotspots {
   position: absolute;
   z-index: 34;
-  top: 18.8%;
-  left: 36.3%;
+  top: 19.0741%;
+  left: 36.5104%;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  width: 20.78%;
-  height: 4%;
+  grid-template-columns: 194fr 205fr;
+  width: 20.7813%;
+  height: 4.3519%;
 }
 
 .auth-tab-hotspots button {
@@ -1167,27 +1174,6 @@ input::placeholder {
 
 .auth-tab-hotspots button.is-active {
   background: transparent;
-}
-
-.page-layer[data-layer="auth"].is-signup .auth-tab-hotspots button {
-  color: var(--ink);
-  font-family: var(--display);
-  font-size: clamp(9px, .82vw, 16px);
-  font-weight: 800;
-  letter-spacing: .08em;
-}
-
-.page-layer[data-layer="auth"].is-signup .auth-tab-hotspots button::before {
-  position: absolute;
-  z-index: -1;
-  inset: 2px;
-  border-radius: 14px 14px 0 0;
-  background: #ffffff;
-  content: "";
-}
-
-.page-layer[data-layer="auth"].is-signup .auth-tab-hotspots button.is-active::before {
-  background: #fee4f4;
 }
 
 .exact-auth-form {
@@ -1213,25 +1199,6 @@ input::placeholder {
   clip-path: inset(50%);
   white-space: nowrap;
   pointer-events: none;
-}
-
-.page-layer[data-layer="auth"].is-signup .auth-mode-title {
-  top: 25.55%;
-  left: 36.56%;
-  display: grid;
-  width: 37.45%;
-  height: 6.7%;
-  margin: 0;
-  overflow: visible;
-  place-items: center;
-  background: #e6fef6;
-  clip: auto;
-  clip-path: none;
-  color: var(--ink);
-  font-family: var(--mono);
-  font-size: clamp(10px, 1.04vw, 20px);
-  font-weight: 700;
-  letter-spacing: .08em;
 }
 
 .auth-field {
@@ -1325,11 +1292,11 @@ input::placeholder {
 
 .auth-submit-hotspot {
   position: absolute;
-  top: 60.8%;
-  left: 45.7%;
+  top: 60.463%;
+  left: 45.625%;
   display: grid;
-  width: 18.1%;
-  height: 9.7%;
+  width: 18.2292%;
+  height: 9.907%;
   place-items: center;
   border: 0;
   border-radius: 16px;
@@ -1353,23 +1320,6 @@ input::placeholder {
 .auth-tab-hotspots button:focus-visible {
   outline: 0;
   box-shadow: none;
-}
-
-.page-layer[data-layer="auth"].is-signup .auth-submit-hotspot {
-  color: var(--ink);
-  font-family: var(--mono);
-  font-size: clamp(10px, 1vw, 20px);
-  font-weight: 700;
-  letter-spacing: .08em;
-}
-
-.page-layer[data-layer="auth"].is-signup .auth-submit-hotspot #authSubmitLabel {
-  display: inline-grid;
-  min-width: 8.2em;
-  padding: .28em .48em;
-  place-items: center;
-  background: #fffff9;
-  line-height: 1;
 }
 
 .auth-code button:disabled {
