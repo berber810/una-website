@@ -47,7 +47,7 @@
         <button class="hotspot home-introduction" type="button" data-open="intro" aria-label="Open Introduction">
           <span class="sr-only">Introduction</span>
         </button>
-        <button class="hotspot home-music" type="button" data-action="music" aria-label="Toggle background music">
+        <button class="hotspot home-music" type="button" data-action="music" aria-label="Toggle background music" aria-pressed="false">
           <span class="sr-only">Music</span>
         </button>
         <button class="hotspot home-chat" type="button" data-open="chat" aria-label="Open Chat">
@@ -187,6 +187,7 @@
           <input id="postInput" maxlength="220" autocomplete="off" placeholder="SHARE SOMETHING WITH THE COMMUNITY...">
           <button class="exact-post-submit" type="submit">POST</button>
         </form>
+        <button class="local-posts-button demo-inline-button" type="button" data-local-posts>LOCAL POSTS</button>
         <aside class="community-chat-panel" id="communityChatPanel" hidden>
           <header>
             <strong>FRIEND CHAT</strong>
@@ -214,6 +215,7 @@
           <button type="button" data-emoji="💙">💙</button>
           <button type="button" data-emoji="🎵">🎵</button>
         </div>
+        <span class="chat-demo-label">LOCAL DEMO</span>
         <div class="live-chat-stream" id="liveChatStream" aria-live="polite"></div>
       </section>
 
@@ -224,6 +226,10 @@
         <button class="hotspot shop-virtual" type="button" data-shop-category="virtual">
           <span class="sr-only">Virtual products</span>
         </button>
+        <div class="virtual-shop-notice" id="virtualShopNotice" hidden>
+          <strong>VIRTUAL COLLECTION</strong>
+          <p>Virtual merchandise has not been listed yet.</p>
+        </div>
         <button class="hotspot shop-buy-one" type="button" data-buy="STARLIGHT TOTEM" data-price="20">
           <span class="sr-only">Buy Starlight Totem for 20 dollars</span>
         </button>
@@ -284,7 +290,7 @@
             <label class="auth-field-label" for="authCode">VERIFICATION CODE:</label>
             <span class="auth-code-controls">
               <input id="authCode" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="VERIFICATION CODE">
-              <button type="button" id="requestCode">SEND CODE</button>
+              <button type="button" id="requestCode" aria-label="Get a demo verification code">SEND CODE</button>
             </span>
           </div>
           <p class="auth-error" id="authError" role="alert"></p>
@@ -354,7 +360,7 @@
       <div class="mobile-tab-strip" id="mobileTabStrip" aria-label="Open pages"></div>
       <main class="mobile-main" id="mobileMain" tabindex="-1"></main>
 
-      <aside class="mobile-menu-panel" id="mobileMenuPanel" aria-hidden="true">
+      <aside class="mobile-menu-panel" id="mobileMenuPanel" aria-hidden="true" inert>
         <div class="mobile-menu-head">
           <strong>OPEN A PAGE</strong>
           <button type="button" id="mobileMenuClose" aria-label="Close menu">×</button>

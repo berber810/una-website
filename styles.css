@@ -2863,3 +2863,108 @@ body[data-theme="flame"] .screen-shade {
     transition-duration: .001ms !important;
   }
 }
+
+/* Switch to live tabs only when the artwork's printed tabs differ from the open pages. */
+.tab-strip.is-live {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(2px, .28vw, 5px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-right: 1%;
+  background: url("assets/screens/rail-yellow.jpg") center / 100% 100%;
+  pointer-events: auto;
+  scrollbar-width: thin;
+}
+.tab-strip.is-live .page-tab {
+  position: relative;
+  inset: auto;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  width: auto;
+  height: 70%;
+  border: 1px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 22px 22px 0 0;
+  background: #fffbe1;
+}
+.tab-strip.is-live .page-tab.is-active { background: #fff; }
+.tab-strip.is-live .tab-select,
+.tab-strip.is-live .tab-close {
+  position: static;
+  width: auto;
+  height: 100%;
+  padding: 0 clamp(6px, .7vw, 12px);
+  font: 700 clamp(9px, .82vw, 14px) var(--display);
+  letter-spacing: .08em;
+  color: var(--ink);
+}
+.tab-strip.is-live .tab-close {
+  min-width: 25px;
+  aspect-ratio: auto;
+  color: #643851;
+  font-family: system-ui, sans-serif;
+  font-size: clamp(14px, 1.4vw, 22px);
+}
+.demo-inline-button,
+.dialog-friends button {
+  border: 1px solid var(--ink);
+  padding: .35em .8em;
+  border-radius: 99px;
+  background: var(--mint);
+  color: var(--ink);
+  font: 700 clamp(10px, .8vw, 14px) var(--display);
+}
+.dialog-friends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.local-posts-button {
+  position: absolute;
+  top: 94%;
+  left: 70.8%;
+}
+.chat-demo-label {
+  position: absolute;
+  top: 33.8%;
+  left: 71%;
+  color: #31504c;
+  font: 700 clamp(8px, .75vw, 12px) var(--display);
+  pointer-events: none;
+}
+.virtual-shop-notice {
+  position: absolute;
+  z-index: 22;
+  inset: 14.2% 2.6% 15.5% 77.8%;
+  display: grid;
+  align-content: center;
+  gap: .65em;
+  padding: 8%;
+  padding-inline: 1.3%;
+  text-align: center;
+  border-radius: 12px;
+  background: #f9fdf9;
+  color: var(--ink);
+  font-size: clamp(10px, 1vw, 16px);
+}
+.virtual-shop-notice p { margin: 0; }
+.mobile-hero-sprite,
+.mobile-hero:has(.mobile-hero-sprite.is-playing) img.mobile-hero-art {
+  visibility: hidden;
+}
+.mobile-hero-sprite.is-playing { visibility: visible; }
+@media (max-width: 800px), (max-aspect-ratio: 1/1) {
+  .mobile-hero-target {
+    position: absolute;
+    z-index: 2;
+    top: 24%;
+    right: 12%;
+    bottom: 5%;
+    width: 55%;
+    border: 0;
+    border-radius: 30%;
+    background: transparent;
+  }
+}
