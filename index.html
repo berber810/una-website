@@ -14,7 +14,7 @@
 
   <main class="site" id="site">
     <section class="artboard" id="mainStage" aria-label="UNA website">
-      <img class="flat-art" id="flatArt" src="assets/screens/home-clean.png" alt="UNA home page">
+      <img class="flat-art" id="flatArt" src="assets/screens/home-hq.jpg" alt="UNA home page">
       <div class="screen-shade" id="screenShade" aria-hidden="true"></div>
 
       <header class="chrome-rail" aria-label="Open pages">
@@ -74,10 +74,7 @@
         <button class="hotspot home-character" type="button" data-character aria-label="Interact with UNA">
           <span class="sr-only">Interact with UNA</span>
         </button>
-        <div class="home-character-media">
-          <img class="character-idle" src="assets/una/outfit-02.png" width="941" height="1672" alt="UNA in a white tank top and blue trousers" fetchpriority="high">
-          <img class="character-motion" width="960" height="1512" alt="" aria-hidden="true">
-        </div>
+        <canvas class="home-sprite" id="homeSprite" width="480" height="756" aria-hidden="true"></canvas>
         <p class="sr-only" id="characterStatus" role="status"></p>
       </section>
 

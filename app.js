@@ -5,7 +5,7 @@
   const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
 
   const SCREENS = {
-    home: { title: "HOME", image: "assets/screens/home-clean.png", closeable: false },
+    home: { title: "HOME", image: "assets/screens/home-hq.jpg", closeable: false },
     intro: { title: "INTRODUCTION", image: "assets/screens/intro-clean.png", closeable: true },
     mv: { title: "\"NO LIMIT\" MV", image: "assets/screens/mv.jpg", closeable: true },
     news: { title: "NEWS PAGE", image: "assets/screens/news.jpg", closeable: true },
@@ -97,9 +97,13 @@
     ]
   };
   const CHARACTER_ACTIONS = [
-    { name: "wave", duration: 2833, label: "UNA is waving." },
-    { name: "shy", duration: 3333, label: "UNA is feeling shy." }
+    { name: "wave", frames: 34, file: "assets/una/una-wave-sheet.webp" },
+    { name: "shy", frames: 40, file: "assets/una/una-shy-sheet.webp" }
   ];
+  const CHARACTER_FPS = 12;
+  const CHARACTER_COLUMNS = 6;
+  const CHARACTER_CELL_WIDTH = 320;
+  const CHARACTER_CELL_HEIGHT = 504;
   const defaultState = {
     openTabs: [],
     activeTab: "home",
@@ -178,7 +182,7 @@
   let oneTimeCode = "";
   let authMode = "signin";
   let mvPlayback = null;
-  const characterMedia = new Map();
+  const characterImages = new Map();
 
   function saveState() {
     try {
@@ -300,7 +304,7 @@
   function updateScreenshot(route) {
     const screen = SCREENS[route] || SCREENS.home;
     const image = $("#flatArt");
-    if (image.getAttribute("src") !== screen.image) image.src = screen.image;
+    image.src = screen.image;
     image.alt = `UNA ${screen.title.toLowerCase()} page`;
     $$(".page-layer").forEach((layer) => {
       layer.classList.toggle("active", layer.dataset.layer === route);
@@ -1041,10 +1045,8 @@
     return `
       <div class="mobile-page">
         <article class="mobile-card mobile-hero">
-          <div class="mobile-character-media">
-            <img class="mobile-hero-art character-idle" src="assets/una/outfit-02.png" width="941" height="1672" alt="UNA virtual idol">
-            <img class="mobile-hero-art character-motion" width="960" height="1512" alt="" aria-hidden="true">
-          </div>
+          <img class="mobile-hero-art" src="assets/una-home-character.png" alt="UNA virtual idol">
+          <canvas class="mobile-hero-art mobile-hero-sprite" id="mobileHomeSprite" width="480" height="756" aria-hidden="true"></canvas>
           <button class="mobile-hero-target" type="button" data-mobile-character aria-label="Interact with UNA"></button>
           <p class="sr-only" id="mobileCharacterStatus" role="status"></p>
           <div class="mobile-hero-copy">
@@ -1976,50 +1978,63 @@
     if (!route || Object.hasOwn(SCREENS, route)) activateScreen(route || "home", { updateHistory: false });
   });
 
-  function loadCharacterMedia(action, still) {
-    const file = `assets/una/home-${action.name}${still ? "-pose" : ""}-hd.webp`;
-    if (!characterMedia.has(file)) {
-      const request = fetch(file).then((response) => {
-        if (!response.ok) throw new Error(`Unable to load ${file}`);
-        return response.blob();
+  function loadCharacterAction(action) {
+    if (!characterImages.has(action.name)) {
+      const request = new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = reject;
+        image.src = action.file;
       });
-      characterMedia.set(file, request);
-      request.catch(() => characterMedia.delete(file));
+      characterImages.set(action.name, request);
+      request.catch(() => characterImages.delete(action.name));
     }
-    return characterMedia.get(file);
+    return characterImages.get(action.name);
   }
 
   async function interactWithUna(trigger) {
     if (characterPlaying) return;
     const action = CHARACTER_ACTIONS[state.hasSeenCharacterGreeting ? 1 : 0];
     const mobile = trigger.hasAttribute("data-mobile-character");
-    const container = $(mobile ? ".mobile-character-media" : ".home-character-media");
-    const motion = $(".character-motion", container);
+    const canvas = $(mobile ? "#mobileHomeSprite" : "#homeSprite");
     const status = $(mobile ? "#mobileCharacterStatus" : "#characterStatus");
+    const context = canvas.getContext("2d");
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let playbackUrl;
     characterPlaying = true;
     trigger.setAttribute("aria-busy", "true");
     try {
-      const media = await loadCharacterMedia(action, still);
+      const image = await loadCharacterAction(action);
       if (!trigger.isConnected || state.activeTab !== "home") return;
-      // A fresh URL starts the one-shot WebP from frame one on every click.
-      playbackUrl = URL.createObjectURL(media);
-      motion.src = playbackUrl;
-      await motion.decode();
-      if (!trigger.isConnected || state.activeTab !== "home") return;
-      container.dataset.action = action.name;
-      status.textContent = still
-        ? (action.name === "wave" ? "UNA is shown waving." : "UNA is shown in a shy pose.")
-        : action.label;
-      const duration = still ? 1000 : action.duration;
+      function draw(frame) {
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image,
+          (frame % CHARACTER_COLUMNS) * CHARACTER_CELL_WIDTH,
+          Math.floor(frame / CHARACTER_COLUMNS) * CHARACTER_CELL_HEIGHT,
+          CHARACTER_CELL_WIDTH, CHARACTER_CELL_HEIGHT, 0, 0, canvas.width, canvas.height);
+      }
+      draw(still ? 13 : 0);
+      canvas.classList.add("is-playing");
+      canvas.dataset.action = action.name;
+      status.textContent = action.name === "wave" ? "UNA is waving." : "UNA is feeling shy.";
       await new Promise((resolve) => {
-        const end = performance.now() + duration;
-        function check(now) {
-          if (now >= end || !container.isConnected || state.activeTab !== "home") resolve();
-          else requestAnimationFrame(check);
+        if (still) {
+          setTimeout(resolve, 1000);
+          return;
         }
-        requestAnimationFrame(check);
+        let start;
+        let last = 0;
+        const animate = (now) => {
+          start ??= now;
+          const frame = Math.floor((now - start) * CHARACTER_FPS / 1000);
+          if (frame >= action.frames || !canvas.isConnected || state.activeTab !== "home") {
+            resolve();
+            return;
+          }
+          if (frame !== last) draw(frame);
+          last = frame;
+          requestAnimationFrame(animate);
+        };
+        requestAnimationFrame(animate);
       });
       state.hasSeenCharacterGreeting = action.name === "wave";
       saveState();
@@ -2027,9 +2042,9 @@
     } catch {
       toast("The character animation could not load. Tap to try again.");
     } finally {
-      delete container.dataset.action;
-      motion.removeAttribute("src");
-      if (playbackUrl) URL.revokeObjectURL(playbackUrl);
+      canvas.classList.remove("is-playing");
+      delete canvas.dataset.action;
+      context.clearRect(0, 0, canvas.width, canvas.height);
       trigger.removeAttribute("aria-busy");
       characterPlaying = false;
     }
