@@ -1037,6 +1037,13 @@ input::placeholder {
   text-transform: uppercase;
 }
 
+.exact-composer input:focus,
+.exact-composer input:focus-visible {
+  border-color: transparent;
+  outline: 0;
+  box-shadow: none;
+}
+
 .exact-post-submit {
   width: 17%;
   height: 84%;
