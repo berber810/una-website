@@ -738,8 +738,7 @@
       button.setAttribute("aria-selected", String(active));
     });
     $("#authForm").classList.toggle("is-signup", authMode === "signup");
-    $("#authCodeField").hidden = authMode === "signup";
-    $("#authCodeField").classList.toggle("is-signin", authMode === "signin");
+    $("#authCodeField").hidden = authMode !== "signup";
     $("#authModeTitle").textContent = authMode === "signup" ? "JOIN UNA" : "WELCOME BACK";
     $("#authSubmitLabel").textContent = authMode === "signup" ? "SIGN UP" : "SIGN IN";
     $("#authSubmit").setAttribute("aria-label", authMode === "signup" ? "Sign up" : "Sign in");
@@ -776,7 +775,7 @@
       showAuthError("ENTER A VALID EMAIL.");
       return false;
     }
-    if (authMode === "signin" && (!codeVerified || code !== oneTimeCode)) {
+    if (authMode === "signup" && (!codeVerified || code !== oneTimeCode)) {
       $("#authCode").focus();
       showAuthError("REQUEST A CODE, THEN ENTER THE 6 DIGITS YOU RECEIVED.");
       return false;
@@ -1191,7 +1190,7 @@
           <form class="mobile-auth-form" id="mobileAuthForm" novalidate>
             <input id="mobileAuthUser" autocomplete="username" placeholder="USERNAME" aria-label="Username">
             <input id="mobileAuthEmail" type="email" autocomplete="email" placeholder="EMAIL" aria-label="Email">
-            ${authMode === "signin" ? `
+            ${authMode === "signup" ? `
               <div class="mobile-code-row">
                 <input id="mobileAuthCode" inputmode="numeric" maxlength="6" placeholder="VERIFICATION CODE" aria-label="Verification code">
                 <button type="button" id="mobileRequestCode">SEND CODE</button>
@@ -1304,7 +1303,7 @@
       let error = "";
       if (!username) error = "USERNAME IS REQUIRED.";
       else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) error = "ENTER A VALID EMAIL.";
-      else if (authMode === "signin" && (!codeVerified || code !== oneTimeCode)) error = "REQUEST A CODE, THEN ENTER THE 6 DIGITS.";
+      else if (authMode === "signup" && (!codeVerified || code !== oneTimeCode)) error = "REQUEST A CODE, THEN ENTER THE 6 DIGITS.";
       if (error) {
         $("#mobileAuthError").textContent = error;
         return;

@@ -1152,14 +1152,14 @@ input::placeholder {
 .auth-card-surface {
   position: absolute;
   z-index: 29;
-  top: 22.87%;
-  left: 35.31%;
-  width: 39.79%;
-  height: 49.17%;
-  border: 2px solid var(--ink);
-  border-radius: 16px;
+  top: 23.05%;
+  left: 35.45%;
+  width: 39.35%;
+  height: 48.8%;
+  border: 0;
+  border-radius: 13px;
   background: #fffafe;
-  box-shadow: 0 7px 0 rgba(21, 21, 31, .13);
+  box-shadow: none;
   pointer-events: none;
 }
 
@@ -1175,8 +1175,7 @@ input::placeholder {
 }
 
 .auth-tab-hotspots button {
-  border: 1px solid var(--ink);
-  border-bottom: 0;
+  border: 0;
   border-radius: 15px 15px 0 0;
   background: #fffafe;
   color: var(--ink);
@@ -1286,26 +1285,13 @@ input::placeholder {
   outline: 0;
 }
 
-.auth-code.is-signin {
-  grid-template-columns: 38% minmax(0, 62%);
-}
-
-.auth-code.is-signin .auth-code-controls {
-  grid-template-columns: minmax(0, 1fr) 30%;
-  gap: 5%;
-}
-
-.auth-code.is-signin button {
-  display: block;
-}
-
-.exact-auth-form.is-signup .auth-code {
+.exact-auth-form:not(.is-signup) .auth-code {
   display: none;
 }
 
 .auth-error {
   position: absolute;
-  top: 56.9%;
+  top: 49.2%;
   left: 39.25%;
   width: 30.65%;
   margin: 0;
@@ -1314,13 +1300,9 @@ input::placeholder {
   text-align: center;
 }
 
-.exact-auth-form.is-signup .auth-error {
-  top: 49.2%;
-}
-
 .auth-submit-hotspot {
   position: absolute;
-  top: 60.1%;
+  top: 52.6%;
   left: 45.55%;
   display: grid;
   width: 18.15%;
@@ -1344,8 +1326,12 @@ input::placeholder {
   box-shadow: 0 4px 0 rgba(75, 103, 108, .18);
 }
 
+.exact-auth-form.is-signup .auth-error {
+  top: 56.9%;
+}
+
 .exact-auth-form.is-signup .auth-submit-hotspot {
-  top: 52.6%;
+  top: 60.1%;
 }
 
 .auth-field input:focus,
@@ -2757,6 +2743,15 @@ body[data-theme="flame"] .screen-shade {
     font-family: var(--display);
     font-size: 11px;
     font-weight: 800;
+  }
+
+  .mobile-auth-form input:focus,
+  .mobile-auth-form input:focus-visible,
+  .mobile-auth-tabs button:focus-visible,
+  .mobile-code-row button:focus-visible,
+  .mobile-auth-form > button[type="submit"]:focus-visible {
+    outline: 0;
+    box-shadow: none;
   }
 
   .mobile-mv {
