@@ -411,9 +411,10 @@ input::placeholder {
 .intro-live-full {
   position: absolute;
   z-index: 16;
-  overflow: hidden;
-  border: 1px solid var(--ink);
-  background: #fbfefb;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .intro-live-full {
@@ -421,7 +422,7 @@ input::placeholder {
   left: 65.9896%;
   width: 29.9479%;
   height: 76.6667%;
-  border-radius: 20px;
+  border-radius: 0;
 }
 
 .intro-live-full img {
@@ -448,15 +449,6 @@ input::placeholder {
   right: 18px;
   bottom: 18px;
   background: var(--pink);
-}
-
-.intro-arrow-icon {
-  display: block;
-  width: 76.8%;
-  height: 75.6%;
-  object-fit: contain;
-  overflow: visible;
-  pointer-events: none;
 }
 
 /* MV */

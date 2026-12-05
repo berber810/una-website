@@ -6,7 +6,7 @@
 
   const SCREENS = {
     home: { title: "HOME", image: "assets/screens/home-hq.jpg", closeable: false },
-    intro: { title: "INTRODUCTION", image: "assets/screens/intro.jpg", closeable: true },
+    intro: { title: "INTRODUCTION", image: "assets/screens/intro-clean.png", closeable: true },
     mv: { title: "\"NO LIMIT\" MV", image: "assets/screens/mv.jpg", closeable: true },
     news: { title: "NEWS PAGE", image: "assets/screens/news.jpg", closeable: true },
     community: { title: "COMMUNITY", image: "assets/screens/community.png", closeable: true },
