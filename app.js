@@ -208,7 +208,6 @@
   }
 
   function getChatHistory() {
-    if (!isLoggedIn()) return [];
     const key = accountKey();
     if (!Array.isArray(state.chatByAccount[key])) {
       state.chatByAccount[key] = state.chatHistory.length ? [...state.chatHistory] : [];
@@ -219,11 +218,10 @@
   }
 
   function getMemory() {
-    if (!isLoggedIn()) return {};
     const key = accountKey();
     if (!state.memoryByAccount[key] || typeof state.memoryByAccount[key] !== "object") {
       state.memoryByAccount[key] = {
-        nickname: state.session.username,
+        nickname: state.session?.username || "GUEST",
         likedSongs: [],
         favColors: [],
         favFoods: [],
@@ -643,10 +641,6 @@
   }
 
   function showPrivateChat(name) {
-    if (!isLoggedIn()) {
-      requestLogin({ type: "privateChat", name });
-      return;
-    }
     if (isMobileLayout()) {
       state.activePrivateChat = name === "NEW" ? null : name;
       saveState();
@@ -1038,7 +1032,7 @@
       : `<article class="mobile-card">
           <span class="mobile-kicker">JOIN FAN SPACE</span>
           <h2>SAY HI TO UNA</h2>
-          <p>Sign in to post, comment, like and send a private message.</p>
+          <p>Sign in to post, comment and like. The chat room is available without an account.</p>
           <button class="mobile-cta" type="button" data-account>LOGIN / SIGN UP</button>
         </article>`;
     const friendsPanel = `
@@ -1131,17 +1125,6 @@
   }
 
   function renderMobileChat() {
-    if (!isLoggedIn()) {
-      return `
-        <div class="mobile-page">
-          <article class="mobile-card">
-            <span class="mobile-kicker">PRIVATE CHAT ROOM</span>
-            <h1>HIIII UNA</h1>
-            <p>Sign in so UNA can keep your conversation and remember only what you choose to share.</p>
-            <button class="mobile-cta" type="button" data-account>LOGIN / SIGN UP</button>
-          </article>
-        </div>`;
-    }
     const privateName = state.activePrivateChat;
     const history = privateName
       ? (state.directChats[accountKey()]?.[privateName] || [])
@@ -1444,10 +1427,6 @@
   }
 
   function sendChatMessage(text) {
-    if (!isLoggedIn()) {
-      requestLogin({ type: "chat", text });
-      return;
-    }
     const cleanText = text.trim();
     if (!cleanText) return;
     const privateName = isMobileLayout() ? state.activePrivateChat : null;
@@ -1458,7 +1437,7 @@
     updateChatStream();
     renderMobilePage();
     const reply = privateName
-      ? `Got it. I’ll keep this between us, ${state.session.username}.`
+      ? `Got it. I’ll keep this between us, ${state.session?.username || "GUEST"}.`
       : buildUnaReply(cleanText);
     const sendButton = isMobileLayout()
       ? $("#mobileChatForm button[type='submit']")
@@ -1976,7 +1955,7 @@
     $(".community-chat-tab")?.classList.toggle("is-selected", state.communitySideTab === "chat");
     $("#musicIndicator").hidden = !state.bgmEnabled;
     activateScreen(state.activeTab, { addTab: false, updateHistory: false });
-    if (isLoggedIn() && getChatHistory().length) $("#chatInput").placeholder = "TYPE A MESSAGE...";
+    if (getChatHistory().length) $("#chatInput").placeholder = "TYPE A MESSAGE...";
     updateMobileChrome();
     renderMobilePage();
     CHARACTER_ACTIONS.forEach((action) => {
