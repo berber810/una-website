@@ -1406,24 +1406,163 @@
     return memory;
   }
 
-  function buildUnaReply(text) {
+  function chooseFreshReply(candidates, text, history) {
+    const recentReplies = new Set(
+      history
+        .filter((message) => message.from === "una")
+        .slice(-6)
+        .map((message) => message.text)
+    );
+    const unusedReplies = candidates.filter((reply) => !recentReplies.has(reply));
+    const pool = unusedReplies.length ? unusedReplies : candidates;
+    const userTurns = history.filter((message) => message.from === "user").length;
+    const textScore = [...text].reduce((score, character) => score + character.codePointAt(0), 0);
+    return pool[(textScore + userTurns * 7) % pool.length];
+  }
+
+  function buildUnaReply(text, history = []) {
     const memory = getMemory();
     const value = text.toLowerCase();
+    const isChinese = /[\u4e00-\u9fff]/.test(text);
     const color = memory.favColors?.[0];
     const song = memory.likedSongs?.[0];
+
     if (value.includes("music") || value.includes("song") || text.includes("歌")) {
-      return song
-        ? `You told me about ${song} before… I put it on my late-night playlist.`
-        : "A little song about walking home after midnight. It still needs one good bass line.";
+      const replies = song
+        ? [
+            `${song} is still on my mind. Did you play it again today?`,
+            `I kept ${song} close on my late-night loop.`,
+            `You mentioning ${song} makes me want to hear the quiet part again.`,
+            `${song} fits the mood in this room. What do you hear in it?`
+          ]
+        : [
+            "A little song about walking home after midnight. It still needs one good bass line.",
+            "Maybe tonight calls for headphones and one song on repeat.",
+            "I’ve been humming something new, but it needs a softer ending.",
+            "What kind of song fits your mood right now?"
+          ];
+      return chooseFreshReply(replies, text, history);
     }
+
     if (value.includes("concert") || text.includes("演唱会")) {
-      return "December 25. The room will change three times. Save your place.";
+      const replies = isChinese
+        ? [
+            "12 月 25 日。这个房间会变化三次，记得留住你的位置。",
+            "我在排练灯光变化前最安静的那一秒。你到时候会注意到的。",
+            "演唱会越来越近了。你最想先看到哪一部分？",
+            "舞台会从蓝色变成暖光，那一刻我很期待看到你。"
+          ]
+        : [
+            "December 25. The room will change three times. Save your place.",
+            "I’m rehearsing the quiet second before the lights change. You’ll notice it.",
+            "The concert is getting closer. Which part are you most curious about?",
+            "The stage shifts from blue to warm light. I’m looking forward to that moment."
+          ];
+      return chooseFreshReply(replies, text, history);
     }
-    if (color) return `${color}… that suits this conversation. I’ll remember you like it.`;
+
+    if (
+      color
+      && (value.includes("color") || value.includes("colour") || value.includes("favorite")
+        || text.includes("颜色") || text.includes("喜欢"))
+    ) {
+      const replies = isChinese
+        ? [
+            `${color}很适合现在的对话。我会记得。`,
+            `想到${color}，我脑海里已经有舞台灯光了。`,
+            `你总会回到${color}。它像是你世界的一部分。`
+          ]
+        : [
+            `${color} suits this conversation. I’ll remember that.`,
+            `I can picture ${color} across the stage now that you’ve mentioned it.`,
+            `${color} keeps returning in your words. It feels like part of your world.`
+          ];
+      return chooseFreshReply(replies, text, history);
+    }
+
+    if (value.includes("thank") || text.includes("谢谢")) {
+      const replies = isChinese
+        ? [
+            "不用客气。我还在这里。",
+            "我收到了。下一次也可以继续告诉我。",
+            "能陪你聊一会儿就很好。"
+          ]
+        : [
+            "You don’t have to thank me. I’m still here.",
+            "I’ll keep that. You can tell me the next part whenever you’re ready.",
+            "I’m glad we had this little conversation."
+          ];
+      return chooseFreshReply(replies, text, history);
+    }
+
+    if (
+      value.includes("sad") || value.includes("tired") || value.includes("stressed")
+      || text.includes("难过") || text.includes("累") || text.includes("压力")
+    ) {
+      const replies = isChinese
+        ? [
+            "今天辛苦了。你可以慢慢说，不用一次讲完。",
+            "先让自己歇一会儿，我会在这里等你。",
+            "如果不想解释也没关系。我可以陪你安静一会儿。"
+          ]
+        : [
+            "That sounds heavy. You can tell me slowly, one piece at a time.",
+            "You don’t have to explain everything. I’ll stay here with you.",
+            "Let’s make this moment quieter. What would help you feel a little lighter?"
+          ];
+      return chooseFreshReply(replies, text, history);
+    }
+
     if (value.includes("hello") || value.includes("hi") || text.includes("你好")) {
-      return "Hi. I was wondering when you’d come back online.";
+      const replies = isChinese
+        ? [
+            "嗨，你来了。今天过得怎么样？",
+            "你好呀。我们先聊什么？",
+            "你正好在我换歌的时候来了。想听点新鲜的吗？",
+            "又见到你了。今天有没有什么小事情想告诉我？"
+          ]
+        : [
+            "Hi. I was wondering when you’d come back online.",
+            "Hey, you’re here. How has your day been?",
+            "Hello again. What should we talk about first?",
+            "You caught me between songs. Tell me something good."
+          ];
+      return chooseFreshReply(replies, text, history);
     }
-    return "I’m listening. Tell me the part you haven’t said yet.";
+
+    if (text.includes("?")) {
+      const replies = isChinese
+        ? [
+            "这个问题我还在想。你更希望听见诚实的答案，还是温柔一点的答案？",
+            "让我认真想一秒。你为什么会在这个时候问起它？",
+            "我有答案，不过我想先听听你的版本。",
+            "也许答案不只有一个。你最在意的是哪一部分？"
+          ]
+        : [
+            "I’m still thinking about that. Do you want the honest answer or the gentle one?",
+            "Give me a second with that question. What made you ask it now?",
+            "I have an answer, but I want to hear yours first.",
+            "Maybe there isn’t only one answer. Which part matters most to you?"
+          ];
+      return chooseFreshReply(replies, text, history);
+    }
+
+    const replies = isChinese
+      ? [
+          "继续说，我想知道你还没讲完的那部分。",
+          "我喜欢你刚才的说法。后来呢？",
+          "我们在这里停一会儿。你现在是什么感觉？",
+          "我想再听一个细节。可以告诉我吗？",
+          "这句话值得慢慢聊，不用急着结束。"
+        ]
+      : [
+          "Tell me more. What part of that is still on your mind?",
+          "I like the way you said that. What happened next?",
+          "Let’s stay here for a minute. What are you feeling right now?",
+          "I’m curious about one more detail. Can you tell me?",
+          "That deserves a slower conversation. What else are you thinking?"
+        ];
+    return chooseFreshReply(replies, text, history);
   }
 
   function sendChatMessage(text) {
@@ -1438,7 +1577,7 @@
     renderMobilePage();
     const reply = privateName
       ? `Got it. I’ll keep this between us, ${state.session?.username || "GUEST"}.`
-      : buildUnaReply(cleanText);
+      : buildUnaReply(cleanText, history);
     const sendButton = isMobileLayout()
       ? $("#mobileChatForm button[type='submit']")
       : $("#chatSend");
