@@ -883,8 +883,8 @@ input::placeholder {
 
 /* Chat */
 .chat-card-close {
-  top: 28.9%;
-  left: 88.2%;
+  top: 26.8%;
+  left: 89.4%;
   width: 4.1%;
   height: 7.4%;
   border-radius: 50%;
@@ -895,18 +895,20 @@ input::placeholder {
   z-index: 31;
   top: 70.8%;
   left: 55.35%;
-  display: flex;
-  gap: 1.2%;
+  display: grid;
+  grid-template-columns: 75% 5.3% 15.1%;
+  column-gap: 1.1%;
   width: 35.7%;
   height: 6.2%;
-  padding: .45% .6%;
+  padding: 0;
   border-radius: 22px;
 }
 
 .exact-chat-form input {
+  grid-column: 1;
   min-width: 0;
-  flex: 1;
-  padding: 0 5%;
+  width: 100%;
+  padding: 0 3.8%;
   border: 1px solid transparent;
   border-radius: 99px;
   background: transparent;
@@ -916,25 +918,32 @@ input::placeholder {
 }
 
 .exact-chat-form button {
+  width: 100%;
   min-width: 0;
-  padding: 0 7px;
-  border: 1px solid var(--ink);
+  padding: 0;
+  border: 0;
   border-radius: 99px;
-  background: #e5fff8;
+  background: transparent;
+  color: transparent;
   font-family: var(--display);
   font-size: clamp(7px, .7vw, 12px);
   font-weight: 700;
   letter-spacing: .1em;
+  cursor: pointer;
 }
 
 .exact-chat-form #chatSend {
-  width: 18%;
+  grid-column: 3;
 }
 
 .exact-chat-form .chat-emoji-toggle {
-  width: 15%;
-  background: var(--pink);
-  font-size: clamp(5px, .48vw, 8px);
+  grid-column: 2;
+}
+
+.exact-chat-form input:focus-visible,
+.exact-chat-form button:focus-visible {
+  outline: 2px solid rgba(21, 21, 31, .7);
+  outline-offset: -2px;
 }
 
 .chat-emoji-picker {
