@@ -1119,57 +1119,38 @@ input::placeholder {
   left: 72.5%;
   width: 3.3854%;
   height: 6.0185%;
-  border: 1.5px solid var(--ink);
+  border: 0;
   border-radius: 50%;
-  background: #fff7fd;
-  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .8);
+  background: transparent;
+  box-shadow: none;
 }
 
 .auth-card-close::before,
 .auth-card-close::after {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 42%;
-  height: 2px;
-  background: #67c5ba;
-  content: "";
-}
-
-.auth-card-close::before {
-  transform: translate(-50%, -50%) rotate(45deg);
-}
-
-.auth-card-close::after {
-  transform: translate(-50%, -50%) rotate(-45deg);
+  display: none;
 }
 
 .auth-card-close:hover {
-  background: var(--pink);
-  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .8);
+  background: transparent;
+  box-shadow: none;
 }
 
-.auth-card-surface {
+.auth-card-art {
   position: absolute;
   z-index: 31;
-  top: 21.08%;
+  top: 19.0741%;
   left: 35.3125%;
-  width: 40.0625%;
-  height: 53.06%;
-  border: 1.5px solid var(--ink);
-  border-radius: 5px 8px 8px;
-  background:
-    radial-gradient(circle, rgba(37, 154, 194, .1) 1px, transparent 1.3px) 0 0 / 8px 8px,
-    #fff;
-  box-shadow: 8px 9px 0 rgba(21, 21, 31, .1);
+  width: 40.5729%;
+  height: 55.1852%;
   pointer-events: none;
+  user-select: none;
 }
 
 .auth-tab-hotspots {
   position: absolute;
   z-index: 34;
-  top: 18.78%;
-  left: 36.3%;
+  top: 19.0741%;
+  left: 36.5104%;
   display: grid;
   grid-template-columns: 194fr 205fr;
   width: 20.7813%;
@@ -1181,21 +1162,18 @@ input::placeholder {
   isolation: isolate;
   display: grid;
   place-items: center;
-  border: 1.5px solid var(--ink);
-  border-bottom: 0;
+  border: 0;
   border-radius: 15px 15px 0 0;
-  background: #fff;
-  color: var(--ink);
-  font-family: var(--display);
-  font-size: clamp(9px, .82vw, 16px);
+  background: transparent;
+  color: transparent;
+  font-size: 0;
   font-weight: 700;
-  letter-spacing: .06em;
   cursor: pointer;
-  box-shadow: 0 2px 0 rgba(21, 21, 31, .04);
+  box-shadow: none;
 }
 
 .auth-tab-hotspots button.is-active {
-  background: var(--pink);
+  background: transparent;
 }
 
 .exact-auth-form {
@@ -1211,54 +1189,50 @@ input::placeholder {
 
 .auth-mode-title {
   position: absolute;
-  top: 25.55%;
-  left: 36.56%;
-  display: grid;
-  width: 37.45%;
-  height: 6.7%;
-  margin: 0;
-  place-items: center;
-  border-bottom: 1.5px solid var(--ink);
-  background: #e6fef6;
-  color: var(--ink);
-  font-family: var(--mono);
-  font-size: clamp(10px, 1.04vw, 20px);
-  font-weight: 700;
-  letter-spacing: .08em;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
   pointer-events: none;
 }
 
 .auth-field {
   position: absolute;
-  left: 39.2%;
-  display: grid;
-  grid-template-columns: 29% minmax(0, 1fr);
-  gap: 2%;
-  align-items: center;
-  width: 31%;
+  left: 48.68%;
+  display: block;
+  width: 21.4%;
   height: 4.54%;
-  color: var(--ink);
+  color: transparent;
   font-family: var(--mono);
-  font-size: clamp(7px, .68vw, 13px);
+  font-size: clamp(7px, .67vw, 13px);
   font-weight: 700;
   letter-spacing: .05em;
 }
 
-.auth-user { top: 36.4%; }
-.auth-email { top: 43.6%; }
+.auth-user { top: 36.94%; }
+.auth-email { top: 44.07%; }
 .auth-code {
-  top: 50.8%;
+  top: 51.2%;
+  left: 55.63%;
+  width: 14.43%;
 }
 
 .auth-field-label {
-  position: static;
-  width: auto;
-  height: auto;
-  margin: 0;
-  overflow: visible;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
   white-space: nowrap;
-  clip: auto;
-  clip-path: none;
 }
 
 .auth-field input {
@@ -1266,39 +1240,39 @@ input::placeholder {
   height: 100%;
   min-width: 0;
   padding: 0 5.5%;
-  border: 1.5px solid var(--ink);
-  border-radius: 22px;
-  background: #fff6fc;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
   color: var(--ink);
   font-size: clamp(7px, .67vw, 13px);
   letter-spacing: .08em;
+  outline: 0;
+  box-shadow: none;
   appearance: none;
 }
 
 .auth-field input::placeholder {
-  color: rgba(21, 21, 31, .45);
-  opacity: 0;
+  color: transparent;
+  opacity: 1;
 }
 
 .auth-code-controls {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 32%;
-  gap: 5px;
+  grid-template-columns: minmax(0, 1fr) 30%;
+  gap: 0;
   height: 100%;
   min-width: 0;
 }
 
 .auth-code button {
-  padding: 0 4px;
-  border: 1.5px solid var(--ink);
+  border: 0;
   border-radius: 99px;
-  background: var(--mint);
-  color: var(--ink);
-  font-family: var(--display);
-  font-size: clamp(6px, .54vw, 10px);
-  font-weight: 800;
-  letter-spacing: .02em;
+  background: transparent;
+  color: transparent;
+  font-size: 0;
   cursor: pointer;
+  outline: 0;
+  box-shadow: none;
 }
 
 .exact-auth-form:not(.is-signup) .auth-code {
@@ -1307,13 +1281,12 @@ input::placeholder {
 
 .auth-error {
   position: absolute;
-  top: 57.4%;
-  left: 42.5%;
-  width: 25%;
+  top: 57.75%;
+  left: 48.68%;
+  width: 21.4%;
   margin: 0;
   color: #b20d62;
-  font-size: clamp(6px, .58vw, 11px);
-  line-height: 1.2;
+  font-size: clamp(6px, .55vw, 10px);
   text-align: center;
 }
 
@@ -1325,26 +1298,19 @@ input::placeholder {
   width: 18.2292%;
   height: 9.907%;
   place-items: center;
-  border: 1.5px dashed #4aa59d;
-  border-radius: 18px;
-  background:
-    radial-gradient(circle at 50% 20%, #fff 0, rgba(255, 255, 255, .58) 36%, transparent 60%),
-    linear-gradient(135deg, #e7fff9, #f9fff2);
-  box-shadow:
-    inset 0 0 0 4px rgba(255, 255, 255, .58),
-    4px 5px 0 rgba(21, 21, 31, .08);
-  color: var(--ink);
-  font-family: var(--mono);
-  font-size: clamp(12px, 1.05vw, 20px);
-  font-weight: 700;
-  letter-spacing: .08em;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  box-shadow: none;
+  color: transparent;
+  font-size: 0;
   cursor: pointer;
+  outline: 0;
 }
 
 .auth-submit-hotspot:hover {
-  background:
-    radial-gradient(circle at 50% 20%, #fff 0, rgba(255, 255, 255, .74) 36%, transparent 60%),
-    linear-gradient(135deg, var(--mint), var(--lime));
+  background: transparent;
+  box-shadow: none;
 }
 
 .auth-field input:focus,
@@ -1352,12 +1318,12 @@ input::placeholder {
 .auth-code button:focus-visible,
 .auth-submit-hotspot:focus-visible,
 .auth-tab-hotspots button:focus-visible {
-  outline: 2px solid var(--pink-hot);
-  outline-offset: 2px;
+  outline: 0;
+  box-shadow: none;
 }
 
 .auth-code button:disabled {
-  opacity: .72;
+  opacity: 1;
   cursor: wait;
 }
 

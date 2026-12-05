@@ -738,6 +738,9 @@
       button.setAttribute("aria-selected", String(active));
     });
     $("#authForm").classList.toggle("is-signup", authMode === "signup");
+    $$("[data-auth-card]").forEach((card) => {
+      card.hidden = card.dataset.authCard !== authMode;
+    });
     $("#authCodeField").hidden = authMode !== "signup";
     $("#authModeTitle").textContent = authMode === "signup" ? "JOIN UNA" : "WELCOME BACK";
     $("#authSubmitLabel").textContent = authMode === "signup" ? "SIGN UP" : "SIGN IN";
