@@ -737,6 +737,8 @@
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-selected", String(active));
     });
+    $("#authForm").classList.toggle("is-signup", authMode === "signup");
+    $("#authCodeField").hidden = authMode === "signup";
     $("#authCodeField").classList.toggle("is-signin", authMode === "signin");
     $("#authModeTitle").textContent = authMode === "signup" ? "JOIN UNA" : "WELCOME BACK";
     $("#authSubmitLabel").textContent = authMode === "signup" ? "SIGN UP" : "SIGN IN";
@@ -774,7 +776,7 @@
       showAuthError("ENTER A VALID EMAIL.");
       return false;
     }
-    if (!codeVerified || code !== oneTimeCode) {
+    if (authMode === "signin" && (!codeVerified || code !== oneTimeCode)) {
       $("#authCode").focus();
       showAuthError("REQUEST A CODE, THEN ENTER THE 6 DIGITS YOU RECEIVED.");
       return false;
@@ -1189,10 +1191,11 @@
           <form class="mobile-auth-form" id="mobileAuthForm" novalidate>
             <input id="mobileAuthUser" autocomplete="username" placeholder="USERNAME" aria-label="Username">
             <input id="mobileAuthEmail" type="email" autocomplete="email" placeholder="EMAIL" aria-label="Email">
-            <div class="mobile-code-row">
-              <input id="mobileAuthCode" inputmode="numeric" maxlength="6" placeholder="VERIFICATION CODE" aria-label="Verification code">
-              <button type="button" id="mobileRequestCode">SEND CODE</button>
-            </div>
+            ${authMode === "signin" ? `
+              <div class="mobile-code-row">
+                <input id="mobileAuthCode" inputmode="numeric" maxlength="6" placeholder="VERIFICATION CODE" aria-label="Verification code">
+                <button type="button" id="mobileRequestCode">SEND CODE</button>
+              </div>` : ""}
             <p class="mobile-form-error" id="mobileAuthError" role="alert"></p>
             <button type="submit">${authMode === "signup" ? "SIGN UP" : "SIGN IN"}</button>
           </form>
@@ -1297,11 +1300,11 @@
       event.preventDefault();
       const username = $("#mobileAuthUser").value.trim();
       const email = $("#mobileAuthEmail").value.trim();
-      const code = $("#mobileAuthCode").value.trim();
+      const code = $("#mobileAuthCode")?.value.trim() || "";
       let error = "";
       if (!username) error = "USERNAME IS REQUIRED.";
       else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) error = "ENTER A VALID EMAIL.";
-      else if (!codeVerified || code !== oneTimeCode) error = "REQUEST A CODE, THEN ENTER THE 6 DIGITS.";
+      else if (authMode === "signin" && (!codeVerified || code !== oneTimeCode)) error = "REQUEST A CODE, THEN ENTER THE 6 DIGITS.";
       if (error) {
         $("#mobileAuthError").textContent = error;
         return;

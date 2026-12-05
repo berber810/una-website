@@ -83,6 +83,7 @@
           <img id="introLiveFullImage" src="assets/una/outfit-01.png" alt="Selected UNA full-body look">
           <span id="introLiveFullLabel">STREET / LOOK 01</span>
         </div>
+        <img class="intro-note-front" src="assets/una/intro-music-note.png" alt="" aria-hidden="true">
         <button class="hotspot intro-arrow-left" type="button" data-outfit="previous" aria-label="Previous look">
           <span class="sr-only">Previous look</span>
         </button>
@@ -263,6 +264,7 @@
         <button class="hotspot auth-card-close" type="button" data-close-page="auth" aria-label="Close sign in">
           <span class="sr-only">Close sign in</span>
         </button>
+        <div class="auth-card-surface" aria-hidden="true"></div>
         <div class="auth-tab-hotspots" role="tablist" aria-label="Sign in or sign up">
           <button class="is-active" type="button" data-auth-tab="signin" role="tab" aria-selected="true">SIGN IN</button>
           <button type="button" data-auth-tab="signup" role="tab" aria-selected="false">SIGN UP</button>
@@ -270,18 +272,20 @@
         <form class="exact-auth-form" id="authForm" novalidate>
           <span class="auth-mode-title" id="authModeTitle" aria-live="polite">WELCOME BACK</span>
           <label class="auth-field auth-user">
-            <span class="sr-only">Username</span>
+            <span class="auth-field-label">USERNAME:</span>
             <input id="authUser" name="username" autocomplete="username" placeholder="USERNAME" required>
           </label>
           <label class="auth-field auth-email">
-            <span class="sr-only">Email</span>
+            <span class="auth-field-label">EMAIL:</span>
             <input id="authEmail" name="email" type="email" autocomplete="email" placeholder="EMAIL" required>
           </label>
-          <label class="auth-field auth-code" id="authCodeField">
-            <span class="sr-only">Verification code</span>
-            <input id="authCode" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="VERIFICATION CODE">
-            <button type="button" id="requestCode">SEND CODE</button>
-          </label>
+          <div class="auth-field auth-code" id="authCodeField">
+            <label class="auth-field-label" for="authCode">VERIFICATION CODE:</label>
+            <span class="auth-code-controls">
+              <input id="authCode" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="VERIFICATION CODE">
+              <button type="button" id="requestCode">SEND CODE</button>
+            </span>
+          </div>
           <p class="auth-error" id="authError" role="alert"></p>
           <button class="auth-submit-hotspot" id="authSubmit" type="submit" aria-label="Sign in">
             <span id="authSubmitLabel">SIGN IN</span>
