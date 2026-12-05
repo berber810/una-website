@@ -980,11 +980,11 @@ input::placeholder {
   position: absolute;
   z-index: 29;
   top: 48%;
-  left: 55.4%;
+  left: 59.2%;
   display: flex;
   flex-direction: column;
   gap: 7px;
-  width: 34.8%;
+  width: 30.6%;
   max-height: 20%;
   overflow: hidden;
   pointer-events: none;
