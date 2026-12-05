@@ -455,11 +455,22 @@ input::placeholder {
 
 .intro-note-front {
   position: absolute;
-  z-index: 22;
+  z-index: 28;
   top: 63.8889%;
   left: 61.4583%;
   width: 7.2917%;
   height: 12.037%;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+.intro-note-pink-front {
+  position: absolute;
+  z-index: 29;
+  top: 36.1111%;
+  left: 23.4375%;
+  width: 10.4167%;
+  height: 20.3704%;
   object-fit: fill;
   pointer-events: none;
 }

@@ -22,7 +22,7 @@
   // the visible labels and controls are never redrawn by the site.
   const DESIGN_TABS = {
     home: [],
-    intro: ["mv", "intro"],
+    intro: ["intro"],
     mv: ["mv"],
     news: ["news"],
     community: ["community"],
