@@ -17,6 +17,22 @@
     profile: { title: "PROFILE", image: "assets/screens/settings.png", closeable: true }
   };
 
+  // The page artwork already contains the finished Figma tab chrome. These
+  // routes only drive transparent interaction regions over that artwork, so
+  // the visible labels and controls are never redrawn by the site.
+  const DESIGN_TABS = {
+    home: [],
+    intro: ["mv", "intro"],
+    mv: ["mv"],
+    news: ["news"],
+    community: ["community"],
+    shop: ["shop"],
+    settings: ["settings"],
+    chat: ["chat"],
+    auth: ["auth"],
+    profile: ["settings"]
+  };
+
   const STORAGE_KEY = "una-exact-design-state-v1";
   const NEWS_ITEMS = {
     concert: {
@@ -284,11 +300,15 @@
   function renderTabs() {
     const strip = $("#tabStrip");
     strip.replaceChildren();
-    state.openTabs.forEach((route) => {
+    const routes = DESIGN_TABS[state.activeTab] || [];
+    routes.forEach((route, index) => {
       const screen = SCREENS[route];
       if (!screen?.closeable) return;
       const shell = document.createElement("div");
       shell.className = `page-tab${route === state.activeTab ? " is-active" : ""}`;
+      if (routes.length > 1) {
+        shell.classList.add(index === 0 ? "page-tab-first" : "page-tab-second");
+      }
       shell.dataset.route = route;
       shell.setAttribute("role", "tab");
       shell.setAttribute("aria-selected", String(route === state.activeTab));
@@ -296,7 +316,6 @@
       const select = document.createElement("button");
       select.type = "button";
       select.className = "tab-select";
-      select.textContent = screen.title;
       select.setAttribute("aria-label", `Open ${screen.title}`);
       select.setAttribute("aria-selected", String(route === state.activeTab));
       select.addEventListener("click", () => activateScreen(route));
@@ -304,8 +323,9 @@
       const close = document.createElement("button");
       close.type = "button";
       close.className = "tab-close";
-      close.textContent = "×";
       close.setAttribute("aria-label", `Close ${screen.title}`);
+      close.disabled = route !== state.activeTab;
+      close.setAttribute("aria-hidden", String(route !== state.activeTab));
       close.addEventListener("click", (event) => {
         event.stopPropagation();
         closeTab(route);
@@ -313,9 +333,6 @@
 
       shell.append(select, close);
       strip.append(shell);
-    });
-    requestAnimationFrame(() => {
-      strip.querySelector(".page-tab.is-active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
     });
   }
 
@@ -353,16 +370,11 @@
   }
 
   function closeTab(route) {
-    if (route === "home" || !state.openTabs.includes(route)) return;
-    const index = state.openTabs.indexOf(route);
-    state.openTabs.splice(index, 1);
-    if (state.activeTab === route) {
-      const next = state.openTabs[index] || state.openTabs[index - 1] || "home";
-      activateScreen(next, { addTab: false });
-    } else {
-      renderTabs();
-      saveState();
-    }
+    const routes = DESIGN_TABS[state.activeTab] || [];
+    if (route === "home" || route !== state.activeTab || !routes.includes(route)) return;
+
+    const fallback = routes.find((candidate) => candidate !== route) || "home";
+    activateScreen(fallback, { addTab: false });
   }
 
   function openAccount() {
@@ -1475,12 +1487,6 @@
     }, 760);
     toast("Message sent to UNA.");
   }
-
-  $("#tabStrip").addEventListener("click", (event) => {
-    if (event.target.closest(".tab-close")) return;
-    const tab = event.target.closest(".page-tab");
-    if (tab?.dataset.route) activateScreen(tab.dataset.route);
-  });
 
   document.addEventListener("click", (event) => {
     resumeSavedMusicOnGesture(event);

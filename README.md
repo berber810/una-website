@@ -65,3 +65,9 @@ All visible page copy, art, product prices, dates, usernames, and design details
 - Desktop hotspot hover states no longer draw the temporary white rectangular outline.
 - News history details use large feature images. Practice and Christmas use `assets/news-history-practice.png` and `assets/news-history-christmas.png`; the right-hand History thumbnails remain unchanged.
 - Mobile styling and mobile content were intentionally left unchanged in this pass.
+
+## Figma-native top tabs
+
+- Desktop top tabs now remain part of the supplied Figma page artwork. The site no longer redraws their labels, shapes, or close controls.
+- Transparent interaction regions are aligned over the artwork for switching and closing pages.
+- The top 90 pixels of all eight Figma desktop screens were pixel-compared after rendering, with zero channel difference from the supplied source images.
