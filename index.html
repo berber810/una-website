@@ -14,7 +14,7 @@
 
   <main class="site" id="site">
     <section class="artboard" id="mainStage" aria-label="UNA website">
-      <img class="flat-art" id="flatArt" src="assets/screens/home-hq.jpg" alt="UNA home page">
+      <img class="flat-art" id="flatArt" src="assets/screens/home-clean.png" alt="UNA home page">
       <div class="screen-shade" id="screenShade" aria-hidden="true"></div>
 
       <header class="chrome-rail" aria-label="Open pages">
@@ -74,8 +74,8 @@
         <button class="hotspot home-character" type="button" data-character aria-label="Interact with UNA">
           <span class="sr-only">Interact with UNA</span>
         </button>
-        <canvas class="home-sprite" id="homeSprite" width="480" height="756" aria-hidden="true"></canvas>
-        <p class="sr-only" id="characterStatus" role="status"></p>
+        <div class="home-model una-live-model" id="homeModel" role="img" aria-label="Live 3D model of UNA"></div>
+        <p class="model-status" id="characterStatus" role="status"></p>
       </section>
 
       <section class="page-layer" data-layer="intro" aria-label="Introduction">
@@ -412,6 +412,9 @@
   </dialog>
 
   <audio id="bgmAudio" loop preload="metadata" src="assets/audio/bgm-una.mp3"></audio>
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.min.js" } }
+  </script>
   <script src="app.js"></script>
 </body>
 </html>

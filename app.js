@@ -5,7 +5,7 @@
   const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
 
   const SCREENS = {
-    home: { title: "HOME", image: "assets/screens/home-hq.jpg", closeable: false },
+    home: { title: "HOME", image: "assets/screens/home-clean.png", closeable: false },
     intro: { title: "INTRODUCTION", image: "assets/screens/intro-clean.png", closeable: true },
     mv: { title: "\"NO LIMIT\" MV", image: "assets/screens/mv.jpg", closeable: true },
     news: { title: "NEWS PAGE", image: "assets/screens/news.jpg", closeable: true },
@@ -98,14 +98,6 @@
       { author: "M3LODY", text: "This fan art captures UNA so well!" }
     ]
   };
-  const CHARACTER_ACTIONS = [
-    { name: "wave", frames: 34, file: "assets/una/una-wave-sheet.webp" },
-    { name: "shy", frames: 40, file: "assets/una/una-shy-sheet.webp" }
-  ];
-  const CHARACTER_FPS = 12;
-  const CHARACTER_COLUMNS = 6;
-  const CHARACTER_CELL_WIDTH = 320;
-  const CHARACTER_CELL_HEIGHT = 504;
   const DANMAKU_CUES = [
     { progress: .035, text: "NO LIMIT!!!" },
     { progress: .12, text: "UNA IS GLOWING" },
@@ -187,7 +179,6 @@
   let toastTimer = null;
   let codeTimer = null;
   let mobileToastTimer = null;
-  let characterFrame = null;
   let characterPlaying = false;
   let ambientGestureUsed = false;
   let previousActiveBeforeAuth = state.activeTab;
@@ -196,7 +187,8 @@
   let authMode = "signin";
   let chatReplyTimer = null;
   let mvBgmWasEnabled = false;
-  const characterImages = new Map();
+  let characterStage;
+  let characterStageRequest;
   const mvPlayerRuntimes = new WeakMap();
 
   function saveState() {
@@ -490,7 +482,7 @@
   function updateScreenshot(route) {
     const screen = SCREENS[route] || SCREENS.home;
     const image = $("#flatArt");
-    image.src = screen.image;
+    if (image.getAttribute("src") !== screen.image) image.src = screen.image;
     image.alt = `UNA ${screen.title.toLowerCase()} page`;
     $$(".page-layer").forEach((layer) => {
       layer.classList.toggle("active", layer.dataset.layer === route);
@@ -1150,7 +1142,8 @@
     return `
       <div class="mobile-page">
         <article class="mobile-card mobile-hero">
-          <img class="mobile-hero-art" id="mobileHeroArt" src="assets/una-home-character.png" alt="UNA virtual idol">
+          <div class="mobile-hero-art una-live-model" id="mobileHomeModel" role="img" aria-label="Live 3D model of UNA"></div>
+          <p class="model-status" id="mobileCharacterStatus" role="status"></p>
           <div class="mobile-hero-copy">
             <span class="mobile-kicker">WELCOME TO WORLD</span>
             <h1>UNA</h1>
@@ -1656,6 +1649,7 @@
     const scroller = $("#mobileMain");
     scroller.innerHTML = page();
     bindMobilePageEvents();
+    syncHomeCharacter();
     const menu = $("#mobileMenuPanel");
     menu?.classList.remove("is-open");
     menu?.setAttribute("aria-hidden", "true");
@@ -1947,23 +1941,9 @@
       return;
     }
 
-    const character = event.target.closest("[data-character]");
+    const character = event.target.closest("[data-character], [data-mobile-character]");
     if (character) {
-      interactWithUna();
-      return;
-    }
-
-    const mobileCharacter = event.target.closest("[data-mobile-character]");
-    if (mobileCharacter) {
-      const art = $("#mobileHeroArt");
-      art?.classList.remove("is-greeting");
-      void art?.offsetWidth;
-      art?.classList.add("is-greeting");
-      mobileCharacter.textContent = "SHY MODE";
-      setTimeout(() => {
-        art?.classList.remove("is-greeting");
-        mobileCharacter.textContent = "INTRODUCE UNA";
-      }, 900);
+      interactWithUna(character);
       return;
     }
 
@@ -2298,87 +2278,69 @@
     if (SCREENS[route]) activateScreen(route, { addTab: true, updateHistory: false });
   });
 
-  function interactWithUna() {
+  function homeModelSlot() {
+    if (state.activeTab !== "home") return null;
+    return $(isMobileLayout() ? "#mobileHomeModel" : "#homeModel");
+  }
+
+  function modelStatus() {
+    return $(isMobileLayout() ? "#mobileCharacterStatus" : "#characterStatus");
+  }
+
+  async function syncHomeCharacter() {
+    const container = homeModelSlot();
+    if (!container) {
+      characterStage?.mount(null);
+      return;
+    }
+    if (characterStage) {
+      characterStage.mount(container);
+      return;
+    }
+
+    container.setAttribute("aria-busy", "true");
+    modelStatus().textContent = "Loading UNA…";
+    if (!characterStageRequest) {
+      characterStageRequest = import("./una-model.js").then(({ createCharacterStage }) => createCharacterStage());
+    }
+    try {
+      characterStage = await characterStageRequest;
+      if (homeModelSlot() !== container) return;
+      characterStage.mount(container);
+      modelStatus().textContent = "";
+    } catch {
+      characterStageRequest = null;
+      if (homeModelSlot() === container) modelStatus().textContent = "UNA’s 3D model could not load. Tap to retry.";
+    } finally {
+      container.removeAttribute("aria-busy");
+    }
+  }
+
+  async function interactWithUna(trigger) {
     if (characterPlaying) return;
-    const action = CHARACTER_ACTIONS[state.hasSeenCharacterGreeting ? 1 : 0];
-    const canvas = $("#homeSprite");
-    const context = canvas.getContext("2d");
-    const status = $("#characterStatus");
-    const artboard = $(".artboard");
-
-    function draw(image, frame) {
-      const x = (frame % CHARACTER_COLUMNS) * CHARACTER_CELL_WIDTH;
-      const y = Math.floor(frame / CHARACTER_COLUMNS) * CHARACTER_CELL_HEIGHT;
-      context.clearRect(0, 0, canvas.width, canvas.height);
-      context.drawImage(
-        image,
-        x,
-        y,
-        CHARACTER_CELL_WIDTH,
-        CHARACTER_CELL_HEIGHT,
-        0,
-        0,
-        canvas.width,
-        canvas.height
-      );
+    if (!characterStage) {
+      await syncHomeCharacter();
+      if (!characterStage || characterPlaying || !trigger.isConnected || state.activeTab !== "home") return;
     }
-
-    function finish() {
-      characterPlaying = false;
-      characterFrame = null;
-      canvas.classList.remove("is-playing");
-      context.clearRect(0, 0, canvas.width, canvas.height);
-      state.hasSeenCharacterGreeting = action.name === "wave";
-      saveState();
-      status.textContent = action.name === "wave" ? "UNA waved." : "UNA returned to idle.";
-    }
-
-    function fallBack() {
-      characterPlaying = false;
-      characterFrame = null;
-      canvas.classList.remove("is-playing");
-      artboard.classList.remove("character-greet", "character-shy");
-      void artboard.offsetWidth;
-      artboard.classList.add(action.name === "wave" ? "character-greet" : "character-shy");
-      setTimeout(() => artboard.classList.remove("character-greet", "character-shy"), 760);
-      state.hasSeenCharacterGreeting = action.name === "wave";
-      saveState();
-    }
-
-    const cached = characterImages.get(action.name);
-    const loading = cached || new Promise((resolve, reject) => {
-      const image = new Image();
-      image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error(`Unable to load ${action.file}`));
-      image.src = action.file;
-    });
-    if (!cached) {
-      characterImages.set(action.name, loading);
-      loading.catch(() => characterImages.delete(action.name));
-    }
-
+    const name = state.hasSeenCharacterGreeting ? "Shy" : "Wave";
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const mobileTrigger = trigger.matches("[data-mobile-character]");
     characterPlaying = true;
-    status.textContent = action.name === "wave" ? "UNA is waving." : "UNA is feeling shy.";
-    loading
-      .then((image) => {
-        draw(image, 0);
-        canvas.classList.add("is-playing");
-        let startedAt = 0;
-        let lastFrame = -1;
-        const animate = (now) => {
-          startedAt ||= now;
-          const frame = Math.floor((now - startedAt) * CHARACTER_FPS / 1000);
-          if (frame >= action.frames) {
-            finish();
-            return;
-          }
-          if (frame !== lastFrame) draw(image, frame);
-          lastFrame = frame;
-          characterFrame = requestAnimationFrame(animate);
-        };
-        characterFrame = requestAnimationFrame(animate);
-      })
-      .catch(fallBack);
+    trigger.setAttribute("aria-busy", "true");
+    if (mobileTrigger) trigger.textContent = name === "Wave" ? "WAVING..." : "SHY MODE";
+    const status = modelStatus();
+    status.classList.add("sr-only");
+    status.textContent = name === "Wave" ? "UNA waves hello." : "UNA looks down shyly.";
+    try {
+      await characterStage.play(name, still);
+      state.hasSeenCharacterGreeting = name === "Wave";
+      saveState();
+      status.textContent = "UNA returned to idle.";
+    } finally {
+      characterPlaying = false;
+      trigger.removeAttribute("aria-busy");
+      if (mobileTrigger) trigger.textContent = "INTRODUCE UNA";
+    }
   }
 
   function initialize() {
@@ -2423,18 +2385,6 @@
     if (getChatHistory().length) $("#chatInput").placeholder = "TYPE A MESSAGE...";
     updateMobileChrome();
     renderMobilePage();
-    CHARACTER_ACTIONS.forEach((action) => {
-      const image = new Image();
-      image.src = action.file;
-      characterImages.set(
-        action.name,
-        new Promise((resolve, reject) => {
-          if (image.complete && image.naturalWidth) resolve(image);
-          image.onload = () => resolve(image);
-          image.onerror = () => reject(new Error(`Unable to load ${action.file}`));
-        })
-      );
-    });
   }
 
   initialize();
